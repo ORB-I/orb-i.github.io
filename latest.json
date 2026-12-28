@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.4",
+    "version":  "1.4.5",
     "client":  {
-                   "sha256":  "d3ae8761c035a0830b3defc1bd064eb05feefba688fc318dff716837dbfdbb31",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.4/crumblt-client-v1.4.4-win64.zip"
+                   "sha256":  "277cc989b303c718c9ce91df8eeb8173e9ee9f214ed49efe8b575b99dc3cdb36",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.5/crumblt-client-v1.4.5-win64.zip"
                },
     "studio":  {
-                   "sha256":  "614823b04e6a8e3c5d2366de8f9d047212b56740b1f8c276b4c8c8299b1c875f",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.4/crumblt-studio-v1.4.4-win64.zip"
+                   "sha256":  "43cc0a7b6b079846caba5f2c8df573f3b106e88af096b21a2cb1067c516c79f4",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.5/crumblt-studio-v1.4.5-win64.zip"
                },
-    "notes":  "Luau server scripts, verified account login (owner tier), remember-me persistent login, V1-style launcher with auto-update, windowed client/studio (no console), V1 dark theme, resync + bearer token fixes."
+    "notes":  "Studio account login (File \u003e Log In, shared remembered session), Studio Publish Room upload to supervisor, choosable local save folder, launcher-only download page, minimum specs on download page."
 }
