@@ -1,12 +1,12 @@
 ﻿{
     "version":  "1.4.3",
     "client":  {
-                   "sha256":  "7a71a5447b3d0cfc2db84e5e75dfc5d5e067079d87ab5596d64472944a06b7e8",
+                   "sha256":  "4d4dbbaf1e94b18aa08d797adc98692ad909865108861a736580c4bd61555550",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.3/crumblt-client-v1.4.3-win64.zip"
                },
     "studio":  {
-                   "sha256":  "972222c6d6dd5be94c74f608258a59ff7ca90913b2d7e3eb53c8fa03e0025f8e",
+                   "sha256":  "2e51fcdf41c7f5197616039457f7afa9d813a8f599b2b91e28b6d8565a3e1b30",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.3/crumblt-studio-v1.4.3-win64.zip"
                },
-    "notes":  "Luau server scripts, verified account login (owner tier), remember-me persistent login, V1-style launcher with auto-update."
+    "notes":  "Luau server scripts, verified account login (owner tier), remember-me persistent login, V1-style launcher with auto-update, windowed client/studio (no console)."
 }
