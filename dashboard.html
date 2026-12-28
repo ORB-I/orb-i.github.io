@@ -38,9 +38,31 @@
       </div>
 
       <div id="dash-main" style="display:none;">
+        <div class="dash-layout">
+          <aside class="dash-menu" aria-label="Dashboard menu">
+            <div class="dash-menu-chip">
+              <span class="dash-menu-avatar" id="side-avatar">C</span>
+              <span class="dash-menu-who"><strong id="side-name">Player</strong><small id="side-handle">@player</small></span>
+            </div>
+            <nav class="dash-menu-nav">
+              <a href="#sec-profile" data-sec="sec-profile">Profile</a>
+              <a href="#sec-friends" data-sec="sec-friends">Friends</a>
+              <a href="#sec-recent" data-sec="sec-recent">Recently Played</a>
+              <a href="#sec-recommended" data-sec="sec-recommended">Recommended</a>
+              <a href="#sec-games" data-sec="sec-games">My Games</a>
+              <a href="#sec-rooms" data-sec="sec-rooms">My Rooms</a>
+            </nav>
+            <div class="dash-menu-sep"></div>
+            <nav class="dash-menu-nav">
+              <a id="side-view-profile" href="/dashboard.html">Public profile</a>
+              <a href="/login.html">Account</a>
+              <button class="dash-menu-logout" id="dash-logout" type="button">Log out</button>
+            </nav>
+          </aside>
+          <div class="dash-content">
         <!-- Profile header + side rail (V1 layout) -->
         <div class="dash-top">
-          <div class="dash-profile">
+          <div class="dash-profile" id="sec-profile">
             <div class="dash-avatar-wrap">
               <div class="dash-avatar" id="dash-avatar">C</div>
               <button class="dash-avatar-edit" id="avatar-edit-btn" type="button" title="Change avatar">&#9998;</button>
@@ -49,8 +71,7 @@
             </div>
             <div class="dash-ident">
               <h1 class="dash-name" id="dash-displayname">Player</h1>
-              <p class="small" style="margin:2px 0 0;"><a id="dash-view-profile" href="/dashboard.html">View public profile</a></p>
-              <p class="dash-handle" id="dash-username">@player</p>
+                <p class="dash-handle" id="dash-username">@player</p>
               <div class="dash-badges">
                 <span class="v1badge v1badge-coin" id="dash-crumb-badge" style="display:none;">&#9679; 0 Crumbs</span>
                 <span class="v1badge v1badge-join" id="dash-joined-badge">Joined -</span>
@@ -70,7 +91,7 @@
             </div>
           </div>
 
-          <aside class="dash-side">
+          <aside class="dash-side" id="sec-friends">
             <div class="v1panel">
               <div class="v1panel-head v1panel-head-red">
                 <span>Friends</span>
@@ -111,7 +132,7 @@
         <hr class="dash-rule">
 
         <!-- Recently played: no play history is recorded yet -->
-        <section class="dash-section">
+        <section class="dash-section" id="sec-recent">
           <div class="dash-section-head">
             <h2>Recently Played</h2>
             <span class="dash-seeall" id="recent-seeall" style="display:none;">SEE MORE &rarr;</span>
@@ -124,7 +145,7 @@
         </section>
 
         <!-- Recommended: real published games -->
-        <section class="dash-section">
+        <section class="dash-section" id="sec-recommended">
           <div class="dash-section-head">
             <h2>Recommended Games</h2>
             <span class="dash-seeall" id="rec-seeall" style="display:none;">SEE ALL &rarr;</span>
@@ -137,7 +158,7 @@
         </section>
 
         <!-- My games -->
-        <section class="dash-section">
+        <section class="dash-section" id="sec-games">
           <div class="dash-section-head">
             <h2>My Games</h2>
           </div>
@@ -155,13 +176,15 @@
         </section>
 
         <!-- Rooms owned via the supervisor bridge -->
-        <section class="dash-section">
+        <section class="dash-section" id="sec-rooms">
           <div class="dash-section-head">
             <h2>My Rooms</h2>
           </div>
           <div id="rooms-box" class="muted small">No linked supervisor identity yet - log in from the client once and your rooms will appear here.</div>
         </section>
 
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -225,6 +248,41 @@
     if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
     var vp = document.getElementById("dash-view-profile");
     if (vp && profile.username) vp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
+    // Side menu identity chip
+    var sideNameEl = document.getElementById("side-name");
+    if (sideNameEl) sideNameEl.textContent = profile.display_name || name;
+    var sideUserEl = document.getElementById("side-handle");
+    if (sideUserEl) sideUserEl.textContent = "@" + (profile.username || name);
+    var sideAvatar = document.getElementById("side-avatar");
+    if (sideAvatar && profile.avatar_url) {
+      auth.client().then(function (c) {
+        window.CRUMBLT_AUTH.paintAvatar(sideAvatar, window.CRUMBLT_AUTH.avatarUrl(c, profile.avatar_url), (name || "C").charAt(0).toUpperCase());
+      });
+    } else if (sideAvatar) {
+      sideAvatar.textContent = (name || "C").charAt(0).toUpperCase();
+    }
+    var sideVp = document.getElementById("side-view-profile");
+    if (sideVp && profile.username) sideVp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
+    var logoutBtnSide = document.getElementById("dash-logout");
+    if (logoutBtnSide) logoutBtnSide.addEventListener("click", function () {
+      auth.client().then(function (c) { return c ? c.auth.signOut() : null; }).then(function () { location.href = "/login.html"; });
+    });
+    // Highlight whichever section the user is looking at.
+    var menuLinks = Array.prototype.slice.call(document.querySelectorAll(".dash-menu-nav a[data-sec]"));
+    function paintActive() {
+      var active = null, best = -Infinity;
+      menuLinks.forEach(function (a) {
+        var el = document.getElementById(a.getAttribute("data-sec"));
+        if (!el) return;
+        var top = el.getBoundingClientRect().top;
+        if (top <= 110 && top > best) { best = top; active = a; }
+      });
+      menuLinks.forEach(function (a) { a.classList.toggle("active", a === active); });
+    }
+    if (menuLinks.length) {
+      paintActive();
+      window.addEventListener("scroll", paintActive, { passive: true });
+    }
     document.getElementById("pf-display").value = profile.display_name || "";
     document.getElementById("pf-bio").value = profile.bio || "";
     if (auth.benefitsEligible(st.profile, st.user)) {

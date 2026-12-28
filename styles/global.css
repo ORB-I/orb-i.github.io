@@ -313,6 +313,27 @@ code, .code {
 .dash-editform { margin-top: 8px; max-width: 420px; }
 .dash-editform label { display: block; font-size: 13px; color: var(--text-dim); margin: 10px 0 4px; }
 .dash-side { display: flex; flex-direction: column; gap: 18px; }
+/* Dashboard side menu */
+.dash-layout { display: grid; grid-template-columns: 230px 1fr; gap: 28px; align-items: start; }
+.dash-menu { position: sticky; top: 84px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.dash-menu-chip { display: flex; align-items: center; gap: 12px; padding: 2px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.dash-menu-avatar { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--red); background: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--red); overflow: hidden; }
+.dash-menu-who { display: flex; flex-direction: column; min-width: 0; }
+.dash-menu-who strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-menu-who small { color: var(--text-faint); }
+.dash-menu-nav { display: flex; flex-direction: column; gap: 2px; }
+.dash-menu-nav a, .dash-menu-logout { display: block; padding: 9px 12px; border-radius: 2px; color: var(--text-dim); font-size: 14px; font-weight: 600; text-align: left; background: none; border: none; cursor: pointer; font-family: inherit; text-decoration: none; }
+.dash-menu-nav a:hover, .dash-menu-logout:hover { background: var(--panel-2); color: var(--text); }
+.dash-menu-nav a.active { background: rgba(230,57,70,0.12); color: var(--red); }
+.dash-menu-sep { border-top: 1px solid var(--border); margin: 10px 4px; }
+.dash-content { min-width: 0; scroll-margin-top: 84px; }
+.dash-content section[id], .dash-content [id^="sec-"] { scroll-margin-top: 84px; }
+@media (max-width: 860px) {
+  .dash-layout { grid-template-columns: 1fr; }
+  .dash-menu { position: static; }
+  .dash-menu-nav { flex-direction: row; flex-wrap: wrap; }
+  .dash-menu-sep { display: none; }
+}
 .v1panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .v1panel-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-weight: 700; font-size: 14px; }
 .v1panel-head-red { background: var(--red); color: #fff; }
