@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.5",
+    "version":  "1.4.6",
     "client":  {
-                   "sha256":  "277cc989b303c718c9ce91df8eeb8173e9ee9f214ed49efe8b575b99dc3cdb36",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.5/crumblt-client-v1.4.5-win64.zip"
+                   "sha256":  "c45ec82169a2d16c892d730a8ffed5f2c965e1e8fe8be1ccfb7ea546279ba142",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.6/crumblt-client-v1.4.6-win64.zip"
                },
     "studio":  {
-                   "sha256":  "43cc0a7b6b079846caba5f2c8df573f3b106e88af096b21a2cb1067c516c79f4",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.5/crumblt-studio-v1.4.5-win64.zip"
+                   "sha256":  "cc515315b270f465379b35416bd9dded93e69ca70f7fad41ed658138b474197b",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.6/crumblt-studio-v1.4.6-win64.zip"
                },
-    "notes":  "Studio account login (File \u003e Log In, shared remembered session), Studio Publish Room upload to supervisor, choosable local save folder, launcher-only download page, minimum specs on download page."
+    "notes":  "Account display names in Studio + Client (Signed in as your profile name), Studio login config fix, Publish Room upload, choosable save folder, launcher-only downloads, minimum specs."
 }
