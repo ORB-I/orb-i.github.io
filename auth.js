@@ -183,5 +183,77 @@
     realContactEmail: realContactEmail
   };
 
+  // Global side menu: anchored to the very left edge on every page that
+  // loads auth.js. Same menu everywhere - site links up top, and (when
+  // signed in) your identity chip + Dashboard/Account/Log out. The
+  // dashboard page adds its own in-page section links via its script.
+  var SIDE_ID = "crumblt-side";
+  function buildSide() {
+    if (document.getElementById(SIDE_ID)) return;
+    var bar = document.createElement("aside");
+    bar.id = SIDE_ID;
+    bar.className = "crumblt-side";
+    bar.setAttribute("aria-label", "Site menu");
+    bar.innerHTML =
+      '<div class="cs-chip" id="cs-chip" style="display:none;">' +
+        '<a class="cs-avatar" id="cs-avatar" href="/dashboard.html" title="Dashboard">C</a>' +
+        '<span class="cs-who"><a id="cs-name" href="/dashboard.html">Player</a><small id="cs-handle">@player</small></span>' +
+      '</div>' +
+      '<nav class="cs-nav" aria-label="Site">' +
+        '<a href="/" data-page="index.html">Home</a>' +
+        '<a href="/download.html" data-page="download.html">Download</a>' +
+        '<a href="/docs.html" data-page="docs.html">Scripting</a>' +
+        '<a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>' +
+      '</nav>' +
+      '<div class="cs-sep"></div>' +
+      '<nav class="cs-nav" id="cs-account-nav" aria-label="Account">' +
+        '<a href="/login.html" id="cs-login">Log in</a>' +
+        '<a href="/dashboard.html" data-page="dashboard.html" id="cs-dash" style="display:none;">Dashboard</a>' +
+        '<a href="/login.html" data-page="login.html" id="cs-account" style="display:none;">Account</a>' +
+        '<span id="cs-dash-sections"></span>' +
+        '<a href="" id="cs-profile" style="display:none;">Public profile</a>' +
+        '<button id="cs-logout" type="button" style="display:none;">Log out</button>' +
+      '</nav>';
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.classList.add("has-side");
+    var here = (location.pathname.split("/").pop() || "index.html");
+    bar.querySelectorAll("a[data-page]").forEach(function (a) {
+      if (a.getAttribute("data-page") === here) a.classList.add("active");
+    });
+    var logout = document.getElementById("cs-logout");
+    if (logout) logout.addEventListener("click", function () {
+      ready().then(function (c) { return c ? c.auth.signOut() : null; })
+        .then(function () { location.href = "/login.html"; });
+    });
+    authState().then(function (st) {
+      if (!st.user) return;
+      var chip = document.getElementById("cs-chip");
+      var dash = document.getElementById("cs-dash");
+      var acct = document.getElementById("cs-account");
+      var login = document.getElementById("cs-login");
+      var prof = document.getElementById("cs-profile");
+      var out = document.getElementById("cs-logout");
+      var name = displayNameFor(st.user, st.profile);
+      var p = st.profile || {};
+      if (chip) chip.style.display = "";
+      if (dash) dash.style.display = "";
+      if (acct) acct.style.display = "";
+      if (login) login.style.display = "none";
+      if (out) out.style.display = "";
+      var nameEl = document.getElementById("cs-name");
+      if (nameEl) nameEl.textContent = p.display_name || name;
+      var handleEl = document.getElementById("cs-handle");
+      if (handleEl) handleEl.textContent = "@" + (p.username || name);
+      var av = document.getElementById("cs-avatar");
+      if (av && p.avatar_url) {
+        ready().then(function (c) { paintAvatar(av, avatarUrl(c, p.avatar_url), (name || "C").charAt(0).toUpperCase()); });
+      } else if (av) {
+        av.textContent = (name || "C").charAt(0).toUpperCase();
+      }
+      if (prof && p.username) { prof.href = "/profile.html?u=" + encodeURIComponent(p.username); prof.style.display = ""; }
+    });
+  }
+  document.addEventListener("DOMContentLoaded", buildSide);
+
   document.addEventListener("DOMContentLoaded", paintNav);
 })();

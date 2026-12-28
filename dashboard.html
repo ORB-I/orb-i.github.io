@@ -38,28 +38,7 @@
       </div>
 
       <div id="dash-main" style="display:none;">
-        <div class="dash-layout">
-          <aside class="dash-menu" aria-label="Dashboard menu">
-            <div class="dash-menu-chip">
-              <span class="dash-menu-avatar" id="side-avatar">C</span>
-              <span class="dash-menu-who"><strong id="side-name">Player</strong><small id="side-handle">@player</small></span>
-            </div>
-            <nav class="dash-menu-nav">
-              <a href="#sec-profile" data-sec="sec-profile">Profile</a>
-              <a href="#sec-friends" data-sec="sec-friends">Friends</a>
-              <a href="#sec-recent" data-sec="sec-recent">Recently Played</a>
-              <a href="#sec-recommended" data-sec="sec-recommended">Recommended</a>
-              <a href="#sec-games" data-sec="sec-games">My Games</a>
-              <a href="#sec-rooms" data-sec="sec-rooms">My Rooms</a>
-            </nav>
-            <div class="dash-menu-sep"></div>
-            <nav class="dash-menu-nav">
-              <a id="side-view-profile" href="/dashboard.html">Public profile</a>
-              <a href="/login.html">Account</a>
-              <button class="dash-menu-logout" id="dash-logout" type="button">Log out</button>
-            </nav>
-          </aside>
-          <div class="dash-content">
+        <div>
         <!-- Profile header + side rail (V1 layout) -->
         <div class="dash-top">
           <div class="dash-profile" id="sec-profile">
@@ -183,7 +162,6 @@
           <div id="rooms-box" class="muted small">No linked supervisor identity yet - log in from the client once and your rooms will appear here.</div>
         </section>
 
-          </div>
         </div>
       </div>
     </div>
@@ -248,38 +226,33 @@
     if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
     var vp = document.getElementById("dash-view-profile");
     if (vp && profile.username) vp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
-    // Side menu identity chip
-    var sideNameEl = document.getElementById("side-name");
-    if (sideNameEl) sideNameEl.textContent = profile.display_name || name;
-    var sideUserEl = document.getElementById("side-handle");
-    if (sideUserEl) sideUserEl.textContent = "@" + (profile.username || name);
-    var sideAvatar = document.getElementById("side-avatar");
-    if (sideAvatar && profile.avatar_url) {
-      auth.client().then(function (c) {
-        window.CRUMBLT_AUTH.paintAvatar(sideAvatar, window.CRUMBLT_AUTH.avatarUrl(c, profile.avatar_url), (name || "C").charAt(0).toUpperCase());
+    // Global side menu (injected by auth.js): drop the in-page section
+    // links into its placeholder so they live with the account links.
+    var mount = document.getElementById("cs-dash-sections");
+    if (mount) {
+      var secs = [
+        ["sec-profile", "Profile"], ["sec-friends", "Friends"],
+        ["sec-recent", "Recently Played"], ["sec-recommended", "Recommended"],
+        ["sec-games", "My Games"], ["sec-rooms", "My Rooms"]
+      ];
+      secs.forEach(function (pair) {
+        var a = document.createElement("a");
+        a.href = "/dashboard.html#" + pair[0];
+        a.setAttribute("data-sec", pair[0]);
+        a.textContent = pair[1];
+        mount.appendChild(a);
       });
-    } else if (sideAvatar) {
-      sideAvatar.textContent = (name || "C").charAt(0).toUpperCase();
-    }
-    var sideVp = document.getElementById("side-view-profile");
-    if (sideVp && profile.username) sideVp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
-    var logoutBtnSide = document.getElementById("dash-logout");
-    if (logoutBtnSide) logoutBtnSide.addEventListener("click", function () {
-      auth.client().then(function (c) { return c ? c.auth.signOut() : null; }).then(function () { location.href = "/login.html"; });
-    });
-    // Highlight whichever section the user is looking at.
-    var menuLinks = Array.prototype.slice.call(document.querySelectorAll(".dash-menu-nav a[data-sec]"));
-    function paintActive() {
-      var active = null, best = -Infinity;
-      menuLinks.forEach(function (a) {
-        var el = document.getElementById(a.getAttribute("data-sec"));
-        if (!el) return;
-        var top = el.getBoundingClientRect().top;
-        if (top <= 110 && top > best) { best = top; active = a; }
-      });
-      menuLinks.forEach(function (a) { a.classList.toggle("active", a === active); });
-    }
-    if (menuLinks.length) {
+      var menuLinks = Array.prototype.slice.call(mount.querySelectorAll("a[data-sec]"));
+      function paintActive() {
+        var active = null, best = -Infinity;
+        menuLinks.forEach(function (a) {
+          var el = document.getElementById(a.getAttribute("data-sec"));
+          if (!el) return;
+          var top = el.getBoundingClientRect().top;
+          if (top <= 110 && top > best) { best = top; active = a; }
+        });
+        menuLinks.forEach(function (a) { a.classList.toggle("active", a === active); });
+      }
       paintActive();
       window.addEventListener("scroll", paintActive, { passive: true });
     }
