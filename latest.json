@@ -5,8 +5,8 @@
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
                },
     "studio":  {
-                   "sha256":  "bb8951af1ed4c47218751418d5d12db75f9935020d6a61404b6a3b34b046aa0b",
+                   "sha256":  "bafe8d0409c5d33285f181ec7265b65ced8af4f8690634cac6d8d4daab83c959",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Phase 3: Studio publish creates your website game listing (My Games), avatar uploads, console save \u003cpath\u003e.json, bridge fallback now logged."
+    "notes":  "Phase 3: Studio publish creates your website game listing (My Games), avatar uploads, console save \u003cpath\u003e.json, bridge fallback now logged. Includes listing filter fix."
 }
