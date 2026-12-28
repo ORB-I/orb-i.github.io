@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scripting - Crumblt</title>
+  <meta name="description" content="Crumblt scripting API: server scripts in WebAssembly and Luau sharing one host API.">
+  <link rel="stylesheet" href="/styles/global.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e63946'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="/">Crumblt<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/download.html">Download</a>
+      <a href="/docs.html" class="active">Scripting</a>
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Scripting <span class="accent">API</span></h1>
+    <p class="lead">One host API, two languages. Server scripts run in a sandbox with explicit capabilities - in WASM or in Luau.</p>
+  </section>
+
+  <section class="section-tight">
+    <div class="container" style="display:grid;gap:18px;">
+      <div class="card">
+        <h3>Full reference</h3>
+        <p>
+          The complete API - lifecycle hooks (<code>init</code>, <code>tick</code>, <code>on_user_enter</code>),
+          the <code>env</code> table, prop types, capabilities and ownership rules - lives in
+          <code>Specifications/Scripting_API.md</code> in the repo:
+        </p>
+        <p><a href="https://github.com/ORB-I/Crumblt_V3/blob/master/Specifications/Scripting_API.md" target="_blank" rel="noopener">Scripting_API.md on GitHub</a></p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Luau example</h3>
+          <p class="muted">In Studio: <strong>Add Luau Server Script</strong>, then print to the console:</p>
+          <p><code>print("hello from Luau")</code></p>
+          <p class="muted">Luau runs server-side only, sandboxed - no io/os, frozen stdlib, instruction budget.</p>
+        </div>
+        <div class="card">
+          <h3>WASM example</h3>
+          <p class="muted">In Studio: <strong>Add WASM Server Script</strong> and edit the <code>.wat</code> file.</p>
+          <p class="muted">Fuel- and memory-limited Wasmtime sandbox. Same <code>env.*</code> functions as Luau.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Shared host functions</h3>
+        <p>
+          <code>spawn_prop(type, x, y, z)</code>, <code>set_transform(id, x, y, z)</code>,
+          <code>get_local_user()</code>, <code>get_users()</code>, <code>get_owned_count()</code>,
+          <code>get_owned_entity(i)</code>, <code>get_entity_x/y/z(id)</code> -
+          gated by capabilities (<code>spawn_prop</code>, <code>set_transform</code>, <code>identity</code>, <code>read_transform</code>).
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.1</span>
+    <span>
+      <a href="/">Home</a> &middot;
+      <a href="/download.html">Download</a> &middot;
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

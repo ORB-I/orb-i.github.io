@@ -1,0 +1,280 @@
+/* =====================================================================
+   Crumblt - global stylesheet
+   Theme: V1 revival. Dark charcoal background, Crumblt red accents,
+   sharp-edged cards/buttons, dark nav + footer. This ONE file is
+   linked by every page; page-specific tweaks stay minimal so the
+   V1 look stays consistent everywhere.
+   ===================================================================== */
+
+:root {
+  --bg: #141416;
+  --bg-deep: #0c0c0e;
+  --panel: #1e1e22;
+  --panel-2: #26262b;
+  --border: #33333a;
+  --text: #f2f2f4;
+  --text-dim: #b9b9c2;
+  --text-faint: #8a8a94;
+  --red: #e63946;
+  --red-dark: #c1121f;
+  --red-soft: rgba(230, 57, 70, 0.14);
+  --green: #3ddc84;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a { color: var(--red); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- Top navigation (V1 dark bar) ---------- */
+
+.nav {
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.nav-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.wordmark {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.wordmark:hover { text-decoration: none; }
+/* The red dot is the V1 signature */
+.wordmark .dot { color: var(--red); }
+
+.nav-links { display: flex; gap: 22px; margin-left: auto; }
+.nav-links a {
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 15px;
+}
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-links a.active { color: var(--red); }
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 15px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+.btn:hover { text-decoration: none; }
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  background: var(--red);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--red-dark); }
+
+.btn-ghost {
+  background: var(--panel-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-ghost:hover { background: #2f2f36; }
+
+.btn-lg { padding: 15px 32px; font-size: 17px; border-radius: var(--radius); }
+
+/* ---------- Layout ---------- */
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+main { flex: 1; }
+
+.section { padding: 56px 0; }
+.section-tight { padding: 28px 0; }
+
+/* ---------- Hero (V1 landing) ---------- */
+
+.hero {
+  text-align: center;
+  padding: 84px 20px 64px;
+  background:
+    radial-gradient(700px 320px at 50% -60px, rgba(230, 57, 70, 0.22), transparent 70%),
+    var(--bg);
+}
+
+.hero h1 {
+  font-size: clamp(38px, 6vw, 64px);
+  font-weight: 800;
+  margin: 0 0 14px;
+  letter-spacing: -0.5px;
+}
+.hero h1 .accent { color: var(--red); }
+
+.hero p.lead {
+  font-size: 19px;
+  color: var(--text-dim);
+  max-width: 640px;
+  margin: 0 auto 30px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero-note { margin-top: 16px; color: var(--text-faint); font-size: 13.5px; }
+
+/* ---------- Cards / feature grid ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.card h3 { margin: 0 0 8px; font-size: 18px; }
+.card p { margin: 0; color: var(--text-dim); font-size: 15px; }
+
+/* ---------- Download rows ---------- */
+
+.download-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.download-card .dl-info { flex: 1; min-width: 220px; }
+.download-card .dl-meta { color: var(--text-faint); font-size: 13.5px; margin-top: 4px; }
+
+/* ---------- Status badge ---------- */
+
+.badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--red-soft);
+  color: var(--red);
+  border: 1px solid rgba(230, 57, 70, 0.4);
+}
+.badge-green { background: rgba(61, 220, 132, 0.12); color: var(--green); border-color: rgba(61, 220, 132, 0.4); }
+
+/* ---------- Launcher-style progress (V1 nod, decorative) ---------- */
+
+.launcher-bar {
+  height: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.launcher-bar > div {
+  height: 100%;
+  width: 0%;
+  background: var(--red);
+  transition: width 0.2s ease;
+}
+.launcher-label { color: var(--text-dim); font-size: 14px; margin-top: 8px; }
+
+/* ---------- Footer ---------- */
+
+.footer {
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 14px;
+  padding: 28px 0;
+  margin-top: 40px;
+}
+.footer-inner {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.footer a { color: var(--text-dim); }
+
+/* ---------- Screenshot ---------- */
+
+.shot {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  display: block;
+  background: var(--panel);
+}
+.shot-caption { color: var(--text-faint); font-size: 13.5px; text-align: center; margin-top: 8px; }
+
+/* ---------- Headings / misc ---------- */
+
+h2.section-title { font-size: 30px; margin: 0 0 8px; }
+.section-sub { color: var(--text-dim); margin: 0 0 28px; max-width: 680px; }
+
+code, .code {
+  font-family: "Cascadia Code", Consolas, monospace;
+  background: var(--panel-2);
+  padding: 1px 7px;
+  border-radius: 2px;
+  font-size: 0.92em;
+}
+
+.muted { color: var(--text-dim); }
+.small { font-size: 13.5px; }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 640px) {
+  .nav-links { gap: 14px; }
+  .nav-links a { font-size: 14px; }
+  .hero { padding: 56px 16px 44px; }
+  .download-card { flex-direction: column; align-items: flex-start; }
+}
