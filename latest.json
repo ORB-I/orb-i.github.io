@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.3",
+    "version":  "1.4.4",
     "client":  {
-                   "sha256":  "4d4dbbaf1e94b18aa08d797adc98692ad909865108861a736580c4bd61555550",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.3/crumblt-client-v1.4.3-win64.zip"
+                   "sha256":  "d3ae8761c035a0830b3defc1bd064eb05feefba688fc318dff716837dbfdbb31",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.4/crumblt-client-v1.4.4-win64.zip"
                },
     "studio":  {
-                   "sha256":  "2e51fcdf41c7f5197616039457f7afa9d813a8f599b2b91e28b6d8565a3e1b30",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.3/crumblt-studio-v1.4.3-win64.zip"
+                   "sha256":  "614823b04e6a8e3c5d2366de8f9d047212b56740b1f8c276b4c8c8299b1c875f",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.4/crumblt-studio-v1.4.4-win64.zip"
                },
-    "notes":  "Luau server scripts, verified account login (owner tier), remember-me persistent login, V1-style launcher with auto-update, windowed client/studio (no console)."
+    "notes":  "Luau server scripts, verified account login (owner tier), remember-me persistent login, V1-style launcher with auto-update, windowed client/studio (no console), V1 dark theme, resync + bearer token fixes."
 }
