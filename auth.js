@@ -140,6 +140,32 @@
     return user.email || "Account";
   }
 
+  // Avatars: images live in the public 'avatars' storage bucket under
+  // <uid>/<file>; profiles.avatar_url stores that path. Returns the
+  // public URL for a stored path (or a full http(s) URL unchanged).
+  function avatarUrl(client, path) {
+    if (!path || !client) return null;
+    var p = String(path);
+    if (/^https?:\/\//.test(p)) return p;
+    try {
+      var r = client.storage.from("avatars").getPublicUrl(p);
+      return (r && r.data && r.data.publicUrl) || null;
+    } catch (e) { return null; }
+  }
+  // Paints an <img class="avatar-img"> into el when a URL is available;
+  // otherwise leaves the initial-letter fallback untouched.
+  function paintAvatar(el, url, fallbackText) {
+    if (!el) return;
+    if (!url) { el.textContent = fallbackText || el.textContent; return; }
+    var img = document.createElement("img");
+    img.className = "avatar-img";
+    img.alt = "";
+    img.src = url;
+    img.onerror = function () { el.textContent = fallbackText || "C"; };
+    el.innerHTML = "";
+    el.appendChild(img);
+  }
+
   window.CRUMBLT_AUTH = {
     configured: configured,
     client: ready,
@@ -152,6 +178,8 @@
     isSyntheticEmail: isSyntheticEmail,
     benefitsEligible: benefitsEligible,
     displayNameFor: displayNameFor,
+    avatarUrl: avatarUrl,
+    paintAvatar: paintAvatar,
     realContactEmail: realContactEmail
   };
 

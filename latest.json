@@ -1,12 +1,12 @@
 ﻿{
     "version":  "1.4.7",
     "client":  {
-                   "sha256":  "c45ec82169a2d16c892d730a8ffed5f2c965e1e8fe8be1ccfb7ea546279ba142",
+                   "sha256":  "415641ce23a492e9019c7d9451add631f20424fa47a4f74ae4872e6ddfe5872c",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
                },
     "studio":  {
-                   "sha256":  "cc515315b270f465379b35416bd9dded93e69ca70f7fad41ed658138b474197b",
+                   "sha256":  "bb8951af1ed4c47218751418d5d12db75f9935020d6a61404b6a3b34b046aa0b",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Repackaging: version labels now live in latest.json only; launcher re-downloads on hash change (no rebuild/bump needed for content fixes)."
+    "notes":  "Phase 3: Studio publish creates your website game listing (My Games), avatar uploads, console save \u003cpath\u003e.json, bridge fallback now logged."
 }

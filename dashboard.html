@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -43,7 +43,9 @@
           <div class="dash-profile">
             <div class="dash-avatar-wrap">
               <div class="dash-avatar" id="dash-avatar">C</div>
-              <button class="dash-avatar-edit" id="avatar-edit-btn" type="button" title="Edit avatar (initials for now)">&#9998;</button>
+              <button class="dash-avatar-edit" id="avatar-edit-btn" type="button" title="Change avatar">&#9998;</button>
+              <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;">
+              <button class="btn btn-ghost btn-sm" id="avatar-remove-btn" type="button" style="display:none;">Remove</button>
             </div>
             <div class="dash-ident">
               <h1 class="dash-name" id="dash-displayname">Player</h1>
@@ -167,7 +169,7 @@
 
 <footer class="footer">
   <div class="container footer-inner">
-    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.3</span>
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.6</span>
     <span>
       <a href="/">Home</a> &middot;
       <a href="/download.html">Download</a> &middot;
@@ -209,7 +211,16 @@
     var name = auth.displayNameFor(st.user, st.profile);
     document.getElementById("dash-displayname").textContent = profile.display_name || name;
     document.getElementById("dash-username").textContent = "@" + (profile.username || name);
-    document.getElementById("dash-avatar").textContent = (name || "C").charAt(0).toUpperCase();
+    var dashAvatar = document.getElementById("dash-avatar");
+    if (profile.avatar_url) {
+      auth.client().then(function (c) {
+        window.CRUMBLT_AUTH.paintAvatar(dashAvatar, window.CRUMBLT_AUTH.avatarUrl(c, profile.avatar_url), (name || "C").charAt(0).toUpperCase());
+      });
+    } else {
+      dashAvatar.textContent = (name || "C").charAt(0).toUpperCase();
+    }
+    var rmBtn = document.getElementById("avatar-remove-btn");
+    if (rmBtn) rmBtn.style.display = profile.avatar_url ? "" : "none";
     document.getElementById("dash-joined-badge").textContent = "Joined " + fmtDate(profile.created_at || st.user.created_at);
     if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
     var vp = document.getElementById("dash-view-profile");
@@ -281,7 +292,7 @@
       list.innerHTML = "";
       rows.forEach(function (f) {
         var otherId = f.requester_id === uid ? f.addressee_id : f.requester_id;
-        client.from("profiles").select("username,display_name").eq("id", otherId).maybeSingle()
+        client.from("profiles").select("username,display_name,avatar_url").eq("id", otherId).maybeSingle()
           .then(function (r) {
             var p = r.data || {};
             var label = p.display_name || p.username || "Player";
@@ -289,7 +300,7 @@
             var row = document.createElement("div");
             row.className = "dash-friendrow";
             var pname = p.username || otherId;
-            row.innerHTML = '<span class="dash-friendavatar">' + esc((label || "P").charAt(0).toUpperCase()) + "</span>" +
+            row.innerHTML = '<span class="dash-friendavatar" data-initial="' + esc((label || "P").charAt(0).toUpperCase()) + '">' + esc((label || "P").charAt(0).toUpperCase()) + "</span>" +
               '<span class="dash-friendmeta"><strong><a href="/profile.html?u=' + encodeURIComponent(pname) + '">' + esc(label) + "</a></strong><br><small>" + esc(status) + "</small></span>";
             if (f.status === "pending" && f.addressee_id === uid) {
               var b = document.createElement("button");
@@ -301,6 +312,9 @@
               row.appendChild(b);
             }
             list.appendChild(row);
+            if (p.avatar_url && window.CRUMBLT_AUTH) {
+              window.CRUMBLT_AUTH.paintAvatar(row.querySelector(".dash-friendavatar"), window.CRUMBLT_AUTH.avatarUrl(client, p.avatar_url), (label || "P").charAt(0).toUpperCase());
+            }
           });
       });
     }
@@ -425,10 +439,49 @@
         }
       }).catch(function () { say("Claim failed - check your connection.", false); });
     });
+    // Avatar upload: PNG/JPEG/GIF/WebP, max 2 MB (bucket limit). Stored
+    // at <uid>/avatar-<ts>.<ext> in the public avatars bucket; the path
+    // goes into profiles.avatar_url. Old files are removed best-effort.
+    var avatarInput = document.getElementById("avatar-file");
     document.getElementById("avatar-edit-btn").addEventListener("click", function () {
+      if (avatarInput) avatarInput.click();
+    });
+    if (avatarInput) avatarInput.addEventListener("change", function () {
+      var file = avatarInput.files && avatarInput.files[0];
+      avatarInput.value = "";
+      if (!file) return;
       var m = document.getElementById("pf-msg");
-      m.textContent = "Avatar uploads are not here yet - your initial is shown for now.";
-      m.className = "auth-msg err";
+      function say(t, ok) { m.textContent = t; m.className = "auth-msg " + (ok ? "ok" : "err"); }
+      var ext = (file.name.split(".").pop() || "png").toLowerCase();
+      if (["png", "jpg", "jpeg", "gif", "webp"].indexOf(ext) === -1) { say("Avatar must be PNG, JPEG, GIF or WebP.", false); return; }
+      if (file.size > 2 * 1024 * 1024) { say("Avatar is too large (max 2 MB).", false); return; }
+      var path = uid + "/avatar-" + Date.now() + "." + (ext === "jpg" ? "jpeg" : ext);
+      say("Uploading avatar...", true);
+      client.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type })
+        .then(function (r) {
+          if (r.error) { say("Avatar upload failed: " + r.error.message, false); return null; }
+          return client.from("profiles").update({ avatar_url: path }).eq("id", uid);
+        })
+        .then(function (r) {
+          if (!r) return;
+          if (r.error) { say("Avatar saved to storage but profile update failed: " + r.error.message, false); return; }
+          say("Avatar updated!", true);
+          location.reload();
+        })
+        .catch(function (e) { say("Avatar upload failed - check your connection.", false); });
+    });
+    var removeBtn = document.getElementById("avatar-remove-btn");
+    if (removeBtn) removeBtn.addEventListener("click", function () {
+      var m = document.getElementById("pf-msg");
+      function say(t, ok) { m.textContent = t; m.className = "auth-msg " + (ok ? "ok" : "err"); }
+      client.from("profiles").select("avatar_url").eq("id", uid).maybeSingle().then(function (r) {
+        var old = r && r.data && r.data.avatar_url;
+        return client.from("profiles").update({ avatar_url: null }).eq("id", uid).then(function () { return old; });
+      }).then(function (old) {
+        if (old) client.storage.from("avatars").remove([old]).catch(function () {});
+        say("Avatar removed.", true);
+        location.reload();
+      });
     });
   }
 })();
@@ -436,3 +489,5 @@
 
 </body>
 </html>
+
+

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -98,7 +98,7 @@
 
 <footer class="footer">
   <div class="container footer-inner">
-    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.3</span>
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.6</span>
     <span>
       <a href="/">Home</a> &middot;
       <a href="/download.html">Download</a> &middot;
@@ -154,7 +154,14 @@
     document.title = display + " (@" + profile.username + ") - Crumblt";
     document.getElementById("prof-displayname").textContent = display;
     document.getElementById("prof-username").textContent = "@" + profile.username;
-    document.getElementById("prof-avatar").textContent = (display || "C").charAt(0).toUpperCase();
+    var profAvatarEl = document.getElementById("prof-avatar");
+    if (profile.avatar_url && window.CRUMBLT_AUTH) {
+      window.CRUMBLT_AUTH.client().then(function (c) {
+        window.CRUMBLT_AUTH.paintAvatar(profAvatarEl, window.CRUMBLT_AUTH.avatarUrl(c, profile.avatar_url), (display || "C").charAt(0).toUpperCase());
+      });
+    } else {
+      profAvatarEl.textContent = (display || "C").charAt(0).toUpperCase();
+    }
     document.getElementById("prof-stat-joined").textContent = fmtDate(profile.created_at);
     if (profile.bio) document.getElementById("prof-bio").textContent = profile.bio;
     // Badges: none rendered yet (admin system later) - row stays hidden.
@@ -253,3 +260,5 @@
 
 </body>
 </html>
+
+
