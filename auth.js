@@ -213,6 +213,7 @@
         '<span id="cs-dash-sections"></span>' +
         '<a href="" id="cs-profile" style="display:none;">Public profile</a>' +
         '<button id="cs-logout" type="button" style="display:none;">Log out</button>' +
+        '<button id="cs-panic" type="button" title="Close this tab (with the XP error sound)">&#9888; Panic</button>' +
       '</nav>';
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add("has-side");
@@ -224,6 +225,32 @@
     if (logout) logout.addEventListener("click", function () {
       ready().then(function (c) { return c ? c.auth.signOut() : null; })
         .then(function () { location.href = "/login.html"; });
+    });
+    // Panic: play the Windows XP error ding, then close the tab. Browsers
+    // only let scripts close tabs they opened, so on an entrenched tab we
+    // navigate away to about:blank instead - history/back still show
+    // Crumblt, but the page (and its URL) is gone from view.
+    var panic = document.getElementById("cs-panic");
+    if (panic) panic.addEventListener("click", function () {
+      var done = false;
+      function bail() {
+        if (done) return;
+        done = true;
+        window.open("", "_self");
+        window.close();
+        location.replace("about:blank");
+      }
+      try {
+        var snd = new Audio("/sfx/windows-xp-error.wav");
+        snd.volume = 1;
+        var p = snd.play();
+        if (p && p.then) {
+          p.then(function () { setTimeout(bail, 650); }).catch(bail);
+        } else {
+          setTimeout(bail, 650);
+        }
+      } catch (e) { bail(); }
+      setTimeout(bail, 1800); // never leave the user hanging if audio stalls
     });
     authState().then(function (st) {
       if (!st.user) return;

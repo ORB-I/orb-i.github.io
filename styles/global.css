@@ -360,15 +360,17 @@ body.has-side .container { padding-left: 28px; padding-right: 28px; }
 .cs-who a { color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-who small { color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-nav { display: flex; flex-direction: column; gap: 2px; }
-.cs-nav a, #cs-logout { display: block; width: 100%; padding: 9px 12px; border-radius: 2px; color: var(--text-dim); font-size: 14px; font-weight: 600; text-align: left; background: none; border: none; cursor: pointer; font-family: inherit; text-decoration: none; }
+.cs-nav a, #cs-logout, #cs-panic { display: block; width: 100%; padding: 9px 12px; border-radius: 2px; color: var(--text-dim); font-size: 14px; font-weight: 600; text-align: left; background: none; border: none; cursor: pointer; font-family: inherit; text-decoration: none; }
 .cs-nav a:hover, #cs-logout:hover { background: var(--panel-2); color: var(--text); text-decoration: none; }
+#cs-panic { color: var(--red); }
+#cs-panic:hover { background: var(--red); color: #fff; }
 .cs-nav a.active { background: rgba(230,57,70,0.12); color: var(--red); }
 .cs-sep { border-top: 1px solid var(--border); margin: 10px 4px; }
 @media (max-width: 860px) {
   .crumblt-side { position: static; width: auto; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; align-items: center; }
   body.has-side .nav, body.has-side main, body.has-side .footer { margin-left: 0; }
   .cs-nav { flex-direction: row; flex-wrap: wrap; }
-  .cs-nav a, #cs-logout { width: auto; }
+  .cs-nav a, #cs-logout, #cs-panic { width: auto; }
   .cs-sep { display: none; }
   .cs-chip { border-bottom: none; margin-bottom: 0; padding-bottom: 2px; }
 }
