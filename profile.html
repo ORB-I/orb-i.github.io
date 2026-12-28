@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile - Crumblt</title>
+  <meta name="description" content="View a Crumblt player profile.">
+  <link rel="stylesheet" href="/styles/global.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e63946'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="/">Crumblt<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/download.html">Download</a>
+      <a href="/docs.html">Scripting</a>
+      <span data-auth-nav></span>
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section-tight">
+    <div class="container">
+
+      <div id="prof-loading" class="muted">Loading profile...</div>
+
+      <div id="prof-notfound" style="display:none;">
+        <div class="card" style="max-width:520px;margin:24px auto;text-align:center;">
+          <h3 id="prof-notfound-title">Player not found</h3>
+          <p class="muted">That username doesn't have a public Crumblt profile yet.</p>
+          <p style="margin-top:16px;"><a class="btn btn-primary" href="/dashboard.html">Go to your dashboard</a></p>
+        </div>
+      </div>
+
+      <div id="prof-main" style="display:none;">
+        <div class="prof-banner">
+          <div class="prof-head">
+            <div class="prof-avatar" id="prof-avatar">C</div>
+            <div class="prof-ident">
+              <h1 class="prof-name" id="prof-displayname">Player</h1>
+              <p class="prof-handle" id="prof-username">@player</p>
+              <div class="prof-badges" id="prof-badges">
+                <!-- Badges land later via the admin system; the row stays
+                     empty (hidden) until then. No Admin/Administrator
+                     claims are made here. -->
+              </div>
+              <div class="prof-stats">
+                <div class="prof-stat"><strong id="prof-stat-friends">0</strong><span>Friends</span></div>
+                <div class="prof-stat"><strong id="prof-stat-games">0</strong><span>Games</span></div>
+                <div class="prof-stat"><strong id="prof-stat-played">0</strong><span>Played</span></div>
+                <div class="prof-stat" id="prof-stat-crumbs-wrap" style="display:none;"><strong id="prof-stat-crumbs">0</strong><span>Crumbs</span></div>
+                <div class="prof-stat"><strong id="prof-stat-joined">-</strong><span>Joined</span></div>
+              </div>
+            </div>
+            <div class="prof-actions">
+              <a class="btn btn-ghost btn-sm" id="prof-edit-btn" href="/dashboard.html" style="display:none;">&#9998; Edit Profile</a>
+              <button class="btn btn-primary btn-sm" id="prof-friend-btn" type="button" style="display:none;">Add Friend</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="prof-about card" id="prof-about-wrap">
+          <p class="prof-about-label">About</p>
+          <p id="prof-bio">This player hasn't written a bio yet.</p>
+        </div>
+
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>&#127918; Games</h2>
+          </div>
+          <div class="dash-empty" id="prof-games-empty">
+            <div class="dash-empty-icon">&#127918;</div>
+            <p>No public games yet.</p>
+          </div>
+          <div class="grid" id="prof-games-grid" style="display:none;"></div>
+        </section>
+
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>&#127941; Badges</h2>
+          </div>
+          <div class="dash-empty" id="prof-badges-empty">
+            <div class="dash-empty-icon">&#127941;</div>
+            <p>No badges yet. Badges will arrive with the admin system.</p>
+          </div>
+          <div id="prof-badges-grid" style="display:none;"></div>
+        </section>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.1</span>
+    <span>
+      <a href="/">Home</a> &middot;
+      <a href="/download.html">Download</a> &middot;
+      <a href="/docs.html">Scripting API</a> &middot;
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/auth.js"></script>
+<script>
+(function () {
+  var auth = window.CRUMBLT_AUTH;
+  var loading = document.getElementById("prof-loading");
+  var notfound = document.getElementById("prof-notfound");
+  var main = document.getElementById("prof-main");
+  function show(el) { loading.style.display = "none"; el.style.display = ""; }
+  if (!auth || !auth.configured) { show(notfound); return; }
+
+  var target = (new URLSearchParams(location.search).get("u") || "").trim();
+  var uname = auth.normalizeUsername(target);
+  if (!uname) { show(notfound); return; }
+  document.title = "@" + uname + " - Crumblt";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleDateString(undefined, { month: "short", year: "numeric" }); }
+    catch (e) { return "-"; }
+  }
+
+  auth.client().then(function (c) {
+    if (!c) { show(notfound); return; }
+    return c.from("profiles").select("*").eq("username", uname).maybeSingle()
+      .then(function (pr) {
+        if (pr.error || !pr.data) {
+          document.getElementById("prof-notfound-title").textContent = "No player named @" + uname;
+          show(notfound); return;
+        }
+        var profile = pr.data;
+        paint(profile);
+        return auth.state().then(function (st) { paintActions(c, st, profile); });
+      });
+  }).catch(function () { show(notfound); });
+
+  function paint(profile) {
+    show(main);
+    var display = profile.display_name || profile.username;
+    document.title = display + " (@" + profile.username + ") - Crumblt";
+    document.getElementById("prof-displayname").textContent = display;
+    document.getElementById("prof-username").textContent = "@" + profile.username;
+    document.getElementById("prof-avatar").textContent = (display || "C").charAt(0).toUpperCase();
+    document.getElementById("prof-stat-joined").textContent = fmtDate(profile.created_at);
+    if (profile.bio) document.getElementById("prof-bio").textContent = profile.bio;
+    // Badges: none rendered yet (admin system later) - row stays hidden.
+    var badges = document.getElementById("prof-badges");
+    badges.style.display = "none";
+  }
+
+  function paintActions(client, st, profile) {
+    var viewer = st && st.user;
+    var isSelf = viewer && profile && viewer.id === profile.id;
+    document.getElementById("prof-edit-btn").style.display = isSelf ? "" : "none";
+    var btn = document.getElementById("prof-friend-btn");
+    if (!viewer || isSelf) { btn.style.display = "none"; return; }
+    btn.style.display = "";
+    btn.textContent = "Add Friend";
+    btn.onclick = function () {
+      client.from("friendships").insert({ requester_id: viewer.id, addressee_id: profile.id, status: "pending" })
+        .then(function (r) {
+          if (r.error) {
+            btn.textContent = /duplicate|unique/i.test(r.error.message) ? "Request pending" : "Couldn't send";
+          } else {
+            btn.textContent = "Request sent";
+          }
+          btn.disabled = true;
+        });
+    };
+    loadStats(client, viewer.id, profile);
+  }
+
+  function loadStats(client, viewerId, profile) {
+    var pid = profile.id;
+    client.from("friendships").select("id,status,requester_id,addressee_id")
+      .or("requester_id.eq." + pid + ",addressee_id.eq." + pid).limit(200)
+      .then(function (r) {
+        var rows = (r && r.data) || [];
+        // Anon/pair RLS: as another user you only see rows involving you,
+        // so this is a lower bound; exact totals need a public RPC later.
+        document.getElementById("prof-stat-friends").textContent =
+          rows.filter(function (f) { return f.status === "accepted"; }).length;
+      });
+    client.from("games").select("*").eq("owner_id", pid)
+      .eq("status", "published").order("created_at", { ascending: false }).limit(24)
+      .then(function (r) {
+        var games = (r && r.data) || [];
+        document.getElementById("prof-stat-games").textContent = games.length;
+        if (games.length) {
+          document.getElementById("prof-games-empty").style.display = "none";
+          var grid = document.getElementById("prof-games-grid");
+          grid.style.display = "";
+          games.forEach(function (g) {
+            var div = document.createElement("div");
+            div.className = "card";
+            div.innerHTML = "<h3>" + esc(g.title) + "</h3><p>" + esc(g.description || "") + "</p>" +
+              '<p class="muted small">' + esc(g.visibility) + "</p>";
+            grid.appendChild(div);
+          });
+        }
+      });
+    if (!viewerId) {
+      document.getElementById("prof-stat-games").textContent = "?";
+    }
+    // Played / Crumbs stay hidden until play history + badges/wallet ship.
+    document.getElementById("prof-stat-played").style.display = "none";
+  }
+  // Stats also load for signed-out viewers (games are public; friends
+  // count will read 0 under pair-RLS until a public count RPC exists).
+  (function loadPublicGames() {
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.from("profiles").select("id").eq("username", uname).maybeSingle().then(function (pr) {
+        if (!pr.data) return;
+        var pid = pr.data.id;
+        c.from("games").select("*").eq("owner_id", pid).eq("status", "published")
+          .order("created_at", { ascending: false }).limit(24)
+          .then(function (r) {
+            var games = (r && r.data) || [];
+            document.getElementById("prof-stat-games").textContent = games.length;
+            var empty = document.getElementById("prof-games-empty");
+            var grid = document.getElementById("prof-games-grid");
+            if (!empty || !grid) return;
+            if (games.length && empty.style.display !== "none") {
+              empty.style.display = "none"; grid.style.display = "";
+              games.forEach(function (g) {
+                var div = document.createElement("div"); div.className = "card";
+                div.innerHTML = "<h3>" + esc(g.title) + "</h3><p>" + esc(g.description || "") + "</p>" +
+                  '<p class="muted small">' + esc(g.visibility) + "</p>";
+                grid.appendChild(div);
+              });
+            }
+          });
+      });
+    });
+  })();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - Crumblt</title>
+  <meta name="description" content="Your Crumblt dashboard: profile, friends, daily Crumbs and your games.">
+  <link rel="stylesheet" href="/styles/global.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e63946'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="/">Crumblt<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/download.html">Download</a>
+      <a href="/docs.html">Scripting</a>
+      <span data-auth-nav></span>
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section-tight">
+    <div class="container">
+
+      <div id="dash-loading" class="muted">Loading your dashboard...</div>
+
+      <div id="dash-signedout" style="display:none;">
+        <div class="card" style="max-width:520px;margin:24px auto;text-align:center;">
+          <h3>Log in to see your dashboard</h3>
+          <p class="muted">Your profile, friends, daily Crumbs and games live here once you sign in.</p>
+          <p style="margin-top:16px;"><a class="btn btn-primary" href="/login.html">Log in</a></p>
+        </div>
+      </div>
+
+      <div id="dash-main" style="display:none;">
+        <!-- Profile header + side rail (V1 layout) -->
+        <div class="dash-top">
+          <div class="dash-profile">
+            <div class="dash-avatar-wrap">
+              <div class="dash-avatar" id="dash-avatar">C</div>
+              <button class="dash-avatar-edit" id="avatar-edit-btn" type="button" title="Edit avatar (initials for now)">&#9998;</button>
+            </div>
+            <div class="dash-ident">
+              <h1 class="dash-name" id="dash-displayname">Player</h1>
+              <p class="small" style="margin:2px 0 0;"><a id="dash-view-profile" href="/dashboard.html">View public profile</a></p>
+              <p class="dash-handle" id="dash-username">@player</p>
+              <div class="dash-badges">
+                <span class="v1badge v1badge-coin" id="dash-crumb-badge" style="display:none;">&#9679; 0 Crumbs</span>
+                <span class="v1badge v1badge-join" id="dash-joined-badge">Joined -</span>
+                <span class="v1badge v1badge-verified" id="dash-verified-badge" style="display:none;">Email verified</span>
+              </div>
+              <p class="muted small" id="dash-bio-line"></p>
+              <form id="profile-form" class="dash-editform">
+                <label for="pf-display">Display name</label>
+                <input class="auth-field" id="pf-display" maxlength="40" placeholder="Display name">
+                <label for="pf-bio">Bio</label>
+                <input class="auth-field" id="pf-bio" maxlength="160" placeholder="Tell people who you are">
+                <div class="auth-row">
+                  <button class="btn btn-primary" type="submit">Save profile</button>
+                </div>
+                <p class="auth-msg" id="pf-msg"></p>
+              </form>
+            </div>
+          </div>
+
+          <aside class="dash-side">
+            <div class="v1panel">
+              <div class="v1panel-head v1panel-head-red">
+                <span>Friends</span>
+                <span class="v1panel-head-link" id="friends-count">0</span>
+              </div>
+              <div class="v1panel-body" id="friends-list">
+                <p class="muted small">No friends yet.</p>
+              </div>
+              <div class="v1panel-foot">
+                <form id="friend-form" class="dash-friendform">
+                  <input class="auth-field" id="friend-username-input" placeholder="Username to add" maxlength="24" autocomplete="off">
+                  <button class="btn btn-ghost btn-sm" type="submit">Add</button>
+                </form>
+                <p class="auth-msg" id="friend-msg"></p>
+                <div id="friend-requests"></div>
+              </div>
+            </div>
+
+            <!-- Daily Crumbs hidden until badges/wallet are set up.
+<div class="v1panel v1panel-gold">
+              <div class="v1panel-head">
+                <span>&#9679; Daily Crumbs</span>
+                <span id="daily-balance">&#9679; 0</span>
+              </div>
+              <div class="v1panel-body">
+                <p class="daily-line"><span id="daily-streak">Streak: 0 days</span><span id="daily-next">Next: +10 &#9679;</span></p>
+                <div class="launcher-bar daily-bar"><div id="daily-bar-fill"></div></div>
+                <p class="daily-marks"><span>Day 1</span><span>Day 7 (+50)</span><span>Day 14+ (+100)</span></p>
+                <button class="btn btn-ghost daily-claim" id="daily-claim-btn" type="button">Claim today's Crumbs</button>
+                <p class="auth-msg" id="daily-msg"></p>
+                <p class="muted small" id="daily-note">Verify your email to earn Crumbs.</p>
+              </div>
+            </div>
+          -->
+          </aside>
+        </div>
+
+        <hr class="dash-rule">
+
+        <!-- Recently played: no play history is recorded yet -->
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>Recently Played</h2>
+            <span class="dash-seeall" id="recent-seeall" style="display:none;">SEE MORE &rarr;</span>
+          </div>
+          <div class="dash-empty" id="recent-empty">
+            <div class="dash-empty-icon">&#127918;</div>
+            <p>No games played yet. Check back soon!</p>
+          </div>
+          <div class="grid" id="recent-grid" style="display:none;"></div>
+        </section>
+
+        <!-- Recommended: real published games -->
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>Recommended Games</h2>
+            <span class="dash-seeall" id="rec-seeall" style="display:none;">SEE ALL &rarr;</span>
+          </div>
+          <div class="dash-empty" id="rec-empty">
+            <div class="dash-empty-icon">&#127918;</div>
+            <p>No published games yet. Publish yours from Studio and it will show up here.</p>
+          </div>
+          <div class="grid" id="rec-grid" style="display:none;"></div>
+        </section>
+
+        <!-- My games -->
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>My Games</h2>
+          </div>
+          <form id="game-form" class="v1panel">
+            <div class="v1panel-body">
+              <label for="game-title">New game title</label>
+              <input class="auth-field" id="game-title" maxlength="80" placeholder="My awesome world">
+              <div class="auth-row">
+                <button class="btn btn-ghost btn-sm" type="submit">Create draft</button>
+              </div>
+              <p class="auth-msg" id="game-msg"></p>
+            </div>
+          </form>
+          <div id="my-games-list" class="dash-mygames"></div>
+        </section>
+
+        <!-- Rooms owned via the supervisor bridge -->
+        <section class="dash-section">
+          <div class="dash-section-head">
+            <h2>My Rooms</h2>
+          </div>
+          <div id="rooms-box" class="muted small">No linked supervisor identity yet - log in from the client once and your rooms will appear here.</div>
+        </section>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.1</span>
+    <span>
+      <a href="/">Home</a> &middot;
+      <a href="/download.html">Download</a> &middot;
+      <a href="/docs.html">Scripting API</a> &middot;
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/auth.js"></script>
+<script>
+(function () {
+  var auth = window.CRUMBLT_AUTH;
+  var loading = document.getElementById("dash-loading");
+  var signedout = document.getElementById("dash-signedout");
+  var main = document.getElementById("dash-main");
+  function show(el) { loading.style.display = "none"; el.style.display = ""; }
+  if (!auth || !auth.configured) { show(signedout); return; }
+
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleDateString(undefined, { month: "short", year: "numeric" }); }
+    catch (e) { return "-"; }
+  }
+  function nextRewardFor(streak) {
+    var n = (streak || 0) + 1;
+    return (n % 14 === 0) ? 100 : (n % 7 === 0) ? 50 : 10;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  auth.state().then(function (st) {
+    if (!st.user) { show(signedout); return; }
+    show(main);
+    var profile = st.profile || {};
+    var name = auth.displayNameFor(st.user, st.profile);
+    document.getElementById("dash-displayname").textContent = profile.display_name || name;
+    document.getElementById("dash-username").textContent = "@" + (profile.username || name);
+    document.getElementById("dash-avatar").textContent = (name || "C").charAt(0).toUpperCase();
+    document.getElementById("dash-joined-badge").textContent = "Joined " + fmtDate(profile.created_at || st.user.created_at);
+    if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
+    var vp = document.getElementById("dash-view-profile");
+    if (vp && profile.username) vp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
+    document.getElementById("pf-display").value = profile.display_name || "";
+    document.getElementById("pf-bio").value = profile.bio || "";
+    if (auth.benefitsEligible(st.profile, st.user)) {
+      document.getElementById("dash-verified-badge").style.display = "";
+    }
+    paintCrumbs(profile, st);
+    loadDashboard(st);
+  }).catch(function () { show(signedout); });
+
+  function paintCrumbs(profile, st) {
+    var bal = profile.crumb_balance || 0;
+    var streak = profile.crumb_streak || 0;
+    var eligible = auth.benefitsEligible(profile, st.user);
+    var _cb = document.getElementById("dash-crumb-badge"); if (_cb) _cb.innerHTML = "&#9679; " + bal + " Crumbs";
+    (document.getElementById("daily-balance")||{set innerHTML(v){}}).innerHTML = "&#9679; " + bal;
+    var _ds = document.getElementById("daily-streak"); if (_ds) _ds.textContent = "Streak: " + streak + (streak === 1 ? " day" : " days");
+    var _dn = document.getElementById("daily-next"); if (_dn) _dn.innerHTML = "Next: +" + nextRewardFor(streak) + " &#9679;";
+    var pct = Math.min(100, (streak % 14) / 14 * 100);
+    var _db = document.getElementById("daily-bar-fill"); if (_db) _db.style.width = pct + "%";
+    var btn = document.getElementById("daily-claim-btn");
+    var _dnote = document.getElementById("daily-note"); if (_dnote) _dnote.textContent = eligible
+      ? "One claim per day. Come back tomorrow to keep your streak."
+      : "Verify your email on the account page to earn Crumbs.";
+    if (btn) btn.disabled = !eligible;
+    if (btn) btn.textContent = eligible ? "Claim today's Crumbs" : "Verify email to earn Crumbs";
+  }
+
+  function loadDashboard(st) {
+    auth.client().then(function (c) {
+      if (!c) return;
+      var uid = st.user.id;
+      // friends (both directions, accepted + pending)
+      c.from("friendships").select("*")
+        .or("requester_id.eq." + uid + ",addressee_id.eq." + uid)
+        .order("created_at", { ascending: false }).limit(50)
+        .then(function (r) { if (!r.error) paintFriends(c, uid, r.data || []); });
+      // my games
+      c.from("games").select("*").eq("owner_id", uid).order("created_at", { ascending: false }).limit(50)
+        .then(function (r) { if (!r.error) paintMyGames(c, uid, r.data || []); });
+      // recommended: published + public
+      c.from("games").select("*").eq("status", "published").eq("visibility", "public")
+        .order("created_at", { ascending: false }).limit(12)
+        .then(function (r) { if (!r.error) paintRecommended(r.data || []); });
+      // rooms bridge
+      c.from("room_memberships").select("*").eq("profile_id", uid).maybeSingle()
+        .then(function (r) {
+          var box = document.getElementById("rooms-box");
+          if (r.data && r.data.supervisor_user_id) {
+            box.innerHTML = "Linked supervisor identity: <code>" + esc(r.data.supervisor_user_id) + "</code>. Rooms you publish from the client are owned by this account.";
+          }
+        });
+      wireForms(c, st);
+    });
+  }
+
+  function paintFriends(client, uid, rows) {
+    var list = document.getElementById("friends-list");
+    var reqBox = document.getElementById("friend-requests");
+    var accepted = rows.filter(function (f) { return f.status === "accepted"; });
+    var incoming = rows.filter(function (f) { return f.status === "pending" && f.addressee_id === uid; });
+    var outgoing = rows.filter(function (f) { return f.status === "pending" && f.requester_id === uid; });
+    document.getElementById("friends-count").textContent = accepted.length;
+    if (!rows.length) { list.innerHTML = '<p class="muted small">No friends yet. Add someone by username below.</p>'; }
+    else {
+      list.innerHTML = "";
+      rows.forEach(function (f) {
+        var otherId = f.requester_id === uid ? f.addressee_id : f.requester_id;
+        client.from("profiles").select("username,display_name").eq("id", otherId).maybeSingle()
+          .then(function (r) {
+            var p = r.data || {};
+            var label = p.display_name || p.username || "Player";
+            var status = f.status === "accepted" ? "Friend" : (f.requester_id === uid ? "Request sent" : "Wants to be friends");
+            var row = document.createElement("div");
+            row.className = "dash-friendrow";
+            var pname = p.username || otherId;
+            row.innerHTML = '<span class="dash-friendavatar">' + esc((label || "P").charAt(0).toUpperCase()) + "</span>" +
+              '<span class="dash-friendmeta"><strong><a href="/profile.html?u=' + encodeURIComponent(pname) + '">' + esc(label) + "</a></strong><br><small>" + esc(status) + "</small></span>";
+            if (f.status === "pending" && f.addressee_id === uid) {
+              var b = document.createElement("button");
+              b.className = "btn btn-primary btn-sm"; b.textContent = "Accept";
+              b.onclick = function () {
+                client.from("friendships").update({ status: "accepted" }).eq("id", f.id)
+                  .then(function () { location.reload(); });
+              };
+              row.appendChild(b);
+            }
+            list.appendChild(row);
+          });
+      });
+    }
+    reqBox.innerHTML = incoming.length || outgoing.length
+      ? '<p class="muted small">' + incoming.length + " incoming, " + outgoing.length + " outgoing request(s).</p>" : "";
+  }
+
+  function gameCard(g) {
+    var div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = "<h3>" + esc(g.title) + "</h3><p>" + esc(g.description || "") + "</p>" +
+      '<p class="muted small">' + esc(g.status) + " &middot; " + esc(g.visibility) + "</p>";
+    return div;
+  }
+  function paintRecommended(games) {
+    var empty = document.getElementById("rec-empty");
+    var grid = document.getElementById("rec-grid");
+    if (!games.length) return;
+    empty.style.display = "none"; grid.style.display = "";
+    document.getElementById("rec-seeall").style.display = "";
+    games.forEach(function (g) { grid.appendChild(gameCard(g)); });
+  }
+  function paintMyGames(client, uid, games) {
+    var box = document.getElementById("my-games-list");
+    box.innerHTML = "";
+    if (!games.length) {
+      box.innerHTML = '<p class="muted small">No games yet. Create a draft above.</p>';
+      return;
+    }
+    games.forEach(function (g) {
+      var row = document.createElement("div");
+      row.className = "dash-gamerow";
+      row.innerHTML = "<div><strong>" + esc(g.title) + "</strong><br><small class=\"muted\">" +
+        esc(g.status) + " &middot; " + esc(g.visibility) +
+        (g.supervisor_room_id ? " &middot; room <code>" + esc(g.supervisor_room_id) + "</code>" : "") +
+        "</small></div>";
+      var sel = document.createElement("select");
+      sel.className = "auth-field dash-gamesel";
+      [["draft", "Draft"], ["published", "Published"], ["archived", "Archived"]].forEach(function (o) {
+        var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1];
+        if (g.status === o[0]) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.onchange = function () {
+        client.from("games").update({ status: sel.value }).eq("id", g.id).then(function (r) {
+          if (r.error) paintGamesMsg(r.error.message, false); else location.reload();
+        });
+      };
+      var pub = document.createElement("button");
+      pub.className = "btn btn-ghost btn-sm"; pub.textContent = g.visibility === "public" ? "Make private" : "Make public";
+      pub.onclick = function () {
+        var v = g.visibility === "public" ? "private" : "public";
+        client.from("games").update({ visibility: v }).eq("id", g.id).then(function () { location.reload(); });
+      };
+      row.appendChild(sel); row.appendChild(pub);
+      box.appendChild(row);
+    });
+  }
+  function paintGamesMsg(t, ok) {
+    var m = document.getElementById("game-msg");
+    m.textContent = t; m.className = "auth-msg " + (ok ? "ok" : "err");
+  }
+
+  function wireForms(client, st) {
+    var uid = st.user.id;
+    document.getElementById("profile-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = document.getElementById("pf-msg");
+      function say(t, ok) { msg.textContent = t; msg.className = "auth-msg " + (ok ? "ok" : "err"); }
+      client.from("profiles").update({
+        display_name: document.getElementById("pf-display").value.trim() || null,
+        bio: document.getElementById("pf-bio").value.trim() || null
+      }).eq("id", uid).then(function (r) {
+        if (r.error) return say(r.error.message, false);
+        say("Profile saved.", true);
+        setTimeout(function () { location.reload(); }, 600);
+      });
+    });
+    document.getElementById("friend-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = document.getElementById("friend-msg");
+      function say(t, ok) { msg.textContent = t; msg.className = "auth-msg " + (ok ? "ok" : "err"); }
+      var uname = auth.normalizeUsername(document.getElementById("friend-username-input").value);
+      if (!uname) return say("Enter a username.", false);
+      client.from("profiles").select("id,username").eq("username", uname).maybeSingle().then(function (r) {
+        if (r.error || !r.data) return say("No user with that username.", false);
+        if (r.data.id === uid) return say("That's you!", false);
+        client.from("friendships").insert({ requester_id: uid, addressee_id: r.data.id, status: "pending" })
+          .then(function (rr) {
+            if (rr.error) return say(/duplicate|unique/i.test(rr.error.message) ? "Request already exists." : rr.error.message, false);
+            say("Friend request sent to @" + uname + ".", true);
+            setTimeout(function () { location.reload(); }, 700);
+          });
+      });
+    });
+    document.getElementById("game-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var title = document.getElementById("game-title").value.trim();
+      if (!title) return paintGamesMsg("Give your game a title first.", false);
+      client.from("games").insert({ owner_id: uid, title: title, status: "draft", visibility: "private" })
+        .then(function (r) {
+          if (r.error) return paintGamesMsg(r.error.message, false);
+          paintGamesMsg("Draft created.", true);
+          setTimeout(function () { location.reload(); }, 700);
+        });
+    });
+    var _dcb = document.getElementById("daily-claim-btn"); if (_dcb) _dcb.addEventListener("click", function () {
+      var msg = document.getElementById("daily-msg");
+      function say(t, ok) { msg.textContent = t; msg.className = "auth-msg " + (ok ? "ok" : "err"); }
+      client.rpc("claim_daily_crumbs").then(function (r) {
+        if (r.error) return say("Claim failed - run dashboard_patch.sql, then try again.", false);
+        var d = r.data || {};
+        if (d.ok) {
+          say("Claimed +" + d.claimed + " Crumbs! Balance: " + d.balance, true);
+          paintCrumbs({ crumb_balance: d.balance, crumb_streak: d.streak, email_verified: true }, st);
+        } else if (d.error === "already_claimed") {
+          say("Already claimed today - come back tomorrow.", false);
+        } else if (d.error === "email_not_verified") {
+          say("Verify your email to earn Crumbs.", false);
+        } else {
+          say("Claim failed.", false);
+        }
+      }).catch(function () { say("Claim failed - check your connection.", false); });
+    });
+    document.getElementById("avatar-edit-btn").addEventListener("click", function () {
+      var m = document.getElementById("pf-msg");
+      m.textContent = "Avatar uploads are not here yet - your initial is shown for now.";
+      m.className = "auth-msg err";
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

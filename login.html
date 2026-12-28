@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - Crumblt</title>
+  <meta name="description" content="Log in to Crumblt with your Supabase account.">
+  <link rel="stylesheet" href="/styles/global.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e63946'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="/">Crumblt<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/download.html">Download</a>
+      <a href="/docs.html">Scripting</a>
+      <span data-auth-nav></span>
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Your <span class="accent">account</span></h1>
+    <p class="lead">One Crumblt account for the website, Studio publishing, and room ownership. Log in with your email <em>or</em> your username.</p>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="card auth-card" id="authcard">
+        <div id="demo-note" style="display:none;">
+          <h3 style="margin-top:0;">Demo mode - Supabase not connected yet</h3>
+          <p class="muted">Accounts are wired up and waiting on a Supabase project:</p>
+          <ol class="muted" style="line-height:1.7;">
+            <li>Create a project at supabase.com</li>
+            <li>Run <code>web/supabase/phase3_schema.sql</code> in the SQL Editor</li>
+            <li>Enable the Email provider under Authentication</li>
+            <li>Put the Project URL + anon key in <code>web/public/config.js</code></li>
+          </ol>
+          <p class="muted small">Full steps: <code>web/supabase/README.md</code>. When you are ready, tell Freecode "connected" and this page goes live - no code changes needed.</p>
+        </div>
+
+        <div id="forms" style="display:none;">
+          <h3 style="margin-top:0;" id="form-title">Log in</h3>
+          <form id="login-form">
+            <label for="login-id">Email or username</label>
+            <input class="auth-field" id="login-id" required autocomplete="username" placeholder="you@example.com or your_username">
+            <label for="password">Password</label>
+            <input class="auth-field" id="password" type="password" required autocomplete="current-password">
+            <div class="auth-row">
+              <button class="btn btn-primary" type="submit">Log in</button>
+              <button class="btn btn-ghost" type="button" id="show-signup-btn">Create account</button>
+              <button class="btn btn-ghost" type="button" id="logout-btn" style="display:none;">Log out</button>
+            </div>
+            <p class="auth-msg" id="auth-msg"></p>
+          </form>
+          <form id="signup-form" style="display:none;">
+            <h3 style="margin-top:0;">Create account</h3>
+            <p class="muted small">Use <strong>both</strong> a username and an email, <strong>just an email</strong>, or <strong>just a username</strong>. Accounts without a verified email can play and publish normally - verifying an email later unlocks benefits such as Crumbl Coins, payouts and recovery.</p>
+            <label for="su-username">Username <span class="muted">(optional if you give an email)</span></label>
+            <input class="auth-field" id="su-username" autocomplete="username" placeholder="3-24 chars: letters, numbers, _ . -" maxlength="24">
+            <label for="su-email">Email <span class="muted">(optional if you give a username)</span></label>
+            <input class="auth-field" id="su-email" type="email" autocomplete="email" placeholder="you@example.com">
+            <label for="su-password">Password</label>
+            <input class="auth-field" id="su-password" type="password" required autocomplete="new-password">
+            <div class="auth-row">
+              <button class="btn btn-primary" type="submit">Create account</button>
+              <button class="btn btn-ghost" type="button" id="show-login-btn">Back to log in</button>
+            </div>
+            <p class="auth-msg" id="su-msg"></p>
+          </form>
+          <div id="account-view" style="display:none;">
+            <p class="muted" id="account-line"></p>
+            <div id="verify-box" style="display:none;">
+              <p class="muted small">Your email is not verified yet, so benefit features (such as earning Crumbl Coins) stay locked. Add a real email to verify it:</p>
+              <label for="contact-email">Contact email</label>
+              <input class="auth-field" id="contact-email" type="email" autocomplete="email" placeholder="you@example.com">
+              <div class="auth-row"><button class="btn btn-ghost" type="button" id="verify-btn">Verify my email</button></div>
+              <p class="auth-msg" id="verify-msg"></p>
+            </div>
+            <p class="muted small">Your profile, games, friends and room ownership live here next. Publishing from Studio will use your linked supervisor identity so your rooms stay yours across the website and the client.</p>
+            <div class="auth-row">
+              <button class="btn btn-ghost" type="button" id="logout-btn-2">Log out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.1</span>
+    <span>
+      <a href="/">Home</a> &middot;
+      <a href="/download.html">Download</a> &middot;
+      <a href="/docs.html">Scripting API</a> &middot;
+      <a href="https://github.com/ORB-I/Crumblt_V3" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/auth.js"></script>
+<script>
+(function () {
+  var msg = document.getElementById("auth-msg");
+  function say(text, ok) {
+    msg.textContent = text || "";
+    msg.className = "auth-msg " + (ok ? "ok" : "err");
+  }
+  var auth = window.CRUMBLT_AUTH;
+  if (!auth || !auth.configured) {
+    document.getElementById("demo-note").style.display = "";
+    return;
+  }
+  document.getElementById("forms").style.display = "";
+  var loginForm = document.getElementById("login-form");
+  var accountView = document.getElementById("account-view");
+  var logoutBtn = document.getElementById("logout-btn");
+  var logoutBtn2 = document.getElementById("logout-btn-2");
+  var signupForm = document.getElementById("signup-form");
+  var suMsg = document.getElementById("su-msg");
+  function saySu(text, ok) { suMsg.textContent = text || ""; suMsg.className = "auth-msg " + (ok ? "ok" : "err"); }
+  document.getElementById("show-signup-btn").addEventListener("click", function () {
+    loginForm.style.display = "none"; signupForm.style.display = ""; saySu("");
+  });
+  document.getElementById("show-login-btn").addEventListener("click", function () {
+    signupForm.style.display = "none"; loginForm.style.display = ""; say("");
+  });
+
+  function refresh() {
+    auth.state().then(function (st) {
+      signupForm.style.display = "none";
+      if (st.user) {
+        loginForm.style.display = "none";
+        accountView.style.display = "";
+        var name = auth.displayNameFor(st.user, st.profile);
+        var eligible = auth.benefitsEligible(st.profile, st.user);
+        var contact = auth.realContactEmail(st.profile, st.user);
+        document.getElementById("account-line").textContent = !st.profile
+          ? "Signed in as " + name + " - this login has no Crumblt profile (incomplete/ghost account), so benefits stay locked. Log out and sign in with your username to use your real account."
+          : eligible
+            ? "Signed in as " + name + " - email verified, benefits unlocked."
+            : "Signed in as " + name + " - email not verified (benefits locked).";
+        document.getElementById("verify-box").style.display = eligible ? "none" : "";
+        if (contact) document.getElementById("contact-email").value = contact;
+        say("", true);
+      } else {
+        loginForm.style.display = "";
+        accountView.style.display = "none";
+        logoutBtn.style.display = "none";
+      }
+    });
+  }
+
+  loginForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    auth.client().then(function (c) {
+      if (!c) return say("Could not load Supabase client. Check your connection and try again.");
+      return auth.resolveLoginEmailForClient(c, document.getElementById("login-id").value)
+        .then(function (loginEmail) {
+          return c.auth.signInWithPassword({
+            email: loginEmail,
+            password: document.getElementById("password").value
+          });
+        }).then(function (r) {
+        if (r.error) return say("Invalid login - check your email/username and password.");
+        say("Signed in. Welcome back!", true);
+        refresh();
+      });
+    }).catch(function () { say("Sign-in failed. Try again."); });
+  });
+
+  signupForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var username = auth.normalizeUsername(document.getElementById("su-username").value);
+    var email = document.getElementById("su-email").value.trim().toLowerCase();
+    var password = document.getElementById("su-password").value;
+    if (!username && !email) return saySu("Give a username, an email, or both.");
+    if (username && !auth.isUsernameIdentifier(username)) return saySu("Username must be 3-24 chars (letters, numbers, _ . -).");
+    if (password.length < 6) return saySu("Password must be at least 6 characters.");
+    var loginEmail = email || auth.syntheticEmailForUsername(username);
+    var contactEmail = email || null;
+    auth.client().then(function (c) {
+      if (!c) return saySu("Could not load Supabase client. Check your connection and try again.");
+      return c.auth.signUp({
+        email: loginEmail,
+        password: password,
+        options: { data: { username: username || null, contact_email: contactEmail, signup_kind: (!!username && !!email) ? "both" : (username ? "username" : "email") } }
+      }).then(function (r) {
+        if (r.error) return saySu(/already|registered|exists/i.test(r.error.message) ? "That email or username is already taken - try logging in instead." : r.error.message);
+        if (username && !email) {
+          saySu("Account created with username \"" + username + "\". Log in with your username. Add a verified email later to unlock benefits.", true);
+        } else if (r.data && r.data.session) {
+          saySu("Account created - welcome to Crumblt!", true);
+        } else {
+          saySu("Account created. Check your email to confirm, then log in.", true);
+        }
+        signupForm.style.display = "none"; loginForm.style.display = "";
+        refresh();
+      });
+    }).catch(function () { saySu("Sign-up failed. Try again."); });
+  });
+
+  document.getElementById("verify-btn").addEventListener("click", function () {
+    var box = document.getElementById("verify-msg");
+    function sayV(t, ok) { box.textContent = t || ""; box.className = "auth-msg " + (ok ? "ok" : "err"); }
+    var email = document.getElementById("contact-email").value.trim().toLowerCase();
+    if (!email) return sayV("Enter a real email address first.");
+    auth.client().then(function (c) {
+      if (!c) return sayV("Could not load Supabase client. Check your connection and try again.");
+      return c.auth.updateUser({ email: email }).then(function (r) {
+        if (r.error) return sayV(/already|registered|exists/i.test(r.error.message)
+          ? "That email is already tied to another Crumblt account. Log in with it instead, or use a different email here - one email can only belong to one account."
+          : r.error.message);
+        sayV("Confirmation sent - verify through your inbox to unlock benefits, then refresh.", true);
+      });
+    }).catch(function () { sayV("Could not start verification. Try again."); });
+  });
+
+  function logout() {
+    auth.client().then(function (c) { if (c) return c.auth.signOut(); })
+      .then(refresh).catch(refresh);
+  }
+  logoutBtn.addEventListener("click", logout);
+  logoutBtn2.addEventListener("click", logout);
+  refresh();
+})();
+</script>
+
+</body>
+</html>
