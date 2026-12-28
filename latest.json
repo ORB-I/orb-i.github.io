@@ -1,12 +1,12 @@
 ﻿{
     "version":  "1.4.7",
     "client":  {
-                   "sha256":  "415641ce23a492e9019c7d9451add631f20424fa47a4f74ae4872e6ddfe5872c",
+                   "sha256":  "1e19a2576b09a4b3ed9d1b46dc711b713ee39cbf63a192726dd42f28420d76d8",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
                },
     "studio":  {
-                   "sha256":  "bafe8d0409c5d33285f181ec7265b65ced8af4f8690634cac6d8d4daab83c959",
+                   "sha256":  "ee9c9f4385dfe9f092ab42711d8196b5a7d9833780010de7972643bd5f61429b",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Phase 3: Studio publish creates your website game listing (My Games), avatar uploads, console save \u003cpath\u003e.json, bridge fallback now logged. Includes listing filter fix."
+    "notes":  "Supervisor rooms now sync with the website (My Games / My Rooms); dashboard side menu + panic button; bridge fallback logging."
 }

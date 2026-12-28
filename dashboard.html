@@ -305,6 +305,7 @@
           var box = document.getElementById("rooms-box");
           if (r.data && r.data.supervisor_user_id) {
             box.innerHTML = "Linked supervisor identity: <code>" + esc(r.data.supervisor_user_id) + "</code>. Rooms you publish from the client are owned by this account.";
+            paintMyRooms(c, uid, r.data.supervisor_user_id);
           }
         });
       wireForms(c, st);
@@ -404,6 +405,63 @@
       box.appendChild(row);
     });
   }
+  // My Rooms: supervisor rooms that are linked to a website game.
+  // Studio publish / client login sync these automatically; this just
+  // renders both sides so drift is visible (and deletable) here too.
+  function paintMyRooms(client, uid, supId) {
+    var box = document.getElementById("rooms-box");
+    client.from("games").select("id,title,supervisor_room_id,status,visibility")
+      .eq("owner_id", uid).not("supervisor_room_id", "is", null).order("created_at", { ascending: false }).limit(50)
+      .then(function (gr) {
+        if (gr.error) return;
+        var games = gr.data || [];
+        var roomIds = games.map(function (g) { return g.supervisor_room_id; });
+        function render(instances) {
+          box.innerHTML = "";
+          var head = document.createElement("div");
+          head.className = "muted small";
+          head.style.marginBottom = "10px";
+          head.innerHTML = "Linked supervisor identity: <code>" + esc(supId) + "</code>. Synced automatically when you log in or publish from the client/Studio.";
+          box.appendChild(head);
+          if (!games.length) {
+            var empty = document.createElement("p");
+            empty.className = "muted small";
+            empty.textContent = "No supervisor rooms linked yet - publish a room from Studio (signed in) and it will appear here.";
+            box.appendChild(empty);
+            return;
+          }
+          var byRoom = {};
+          (instances || []).forEach(function (i) { byRoom[i.supervisor_room_id] = i.status; });
+          var list = document.createElement("div");
+          list.className = "dash-mygames";
+          games.forEach(function (g) {
+            var inst = byRoom[g.supervisor_room_id] || "-";
+            var row = document.createElement("div");
+            row.className = "dash-gamerow";
+            row.innerHTML = "<div><strong>" + esc(g.title) + "</strong><br><small class=\"muted\">" +
+              "supervisor room <code>" + esc(g.supervisor_room_id) + "</code> &middot; website " + esc(g.status) + "/" + esc(g.visibility) +
+              " &middot; instance " + esc(inst) + "</small></div>";
+            var del = document.createElement("button");
+            del.className = "btn btn-ghost btn-sm";
+            del.textContent = "Remove listing";
+            del.title = "Remove the website listing only (the supervisor room itself is untouched)";
+            del.onclick = function () {
+              client.from("room_instances").delete().eq("supervisor_room_id", g.supervisor_room_id).then(function (r) {
+                if (!r.error) location.reload();
+              });
+            };
+            row.appendChild(del);
+            list.appendChild(row);
+          });
+          box.appendChild(list);
+        }
+        if (!roomIds.length) { render([]); return; }
+        client.from("room_instances").select("supervisor_room_id,status")
+          .eq("owner_id", uid).in("supervisor_room_id", roomIds)
+          .then(function (ir) { render(ir.error ? [] : (ir.data || [])); });
+      });
+  }
+
   function paintGamesMsg(t, ok) {
     var m = document.getElementById("game-msg");
     m.textContent = t; m.className = "auth-msg " + (ok ? "ok" : "err");
