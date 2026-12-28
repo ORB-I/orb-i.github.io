@@ -1,12 +1,12 @@
 ﻿{
     "version":  "1.4.7",
     "client":  {
-                   "sha256":  "4a8c53ac3682d925e86fab86bb88afc258037bc87403137154446a5ed634dd24",
+                   "sha256":  "2bdcfbbf4408e56eacad94a4c6f02c85f48138fa2f313093436d4f4b3a25b5c9",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
                },
     "studio":  {
                    "sha256":  "5b3a4486693c83a851978ae5c56d8f2c0f1345c67ec7b31ef3ad6835a93097ff",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Supervisor rooms now sync with the website (My Games / My Rooms); dashboard side menu + panic button; bridge fallback logging; client shows your display name on launcher login."
+    "notes":  "Supervisor rooms sync with the website; dashboard side menu + panic button; display name shown everywhere (join menu, Session panel, profile filters fixed)."
 }
