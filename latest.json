@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.6",
+    "version":  "1.4.7",
     "client":  {
                    "sha256":  "c45ec82169a2d16c892d730a8ffed5f2c965e1e8fe8be1ccfb7ea546279ba142",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.6/crumblt-client-v1.4.6-win64.zip"
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
                },
     "studio":  {
                    "sha256":  "cc515315b270f465379b35416bd9dded93e69ca70f7fad41ed658138b474197b",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.6/crumblt-studio-v1.4.6-win64.zip"
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Account display names in Studio + Client (Signed in as your profile name), Studio login config fix, Publish Room upload, choosable save folder, launcher-only downloads, minimum specs."
+    "notes":  "Repackaging: version labels now live in latest.json only; launcher re-downloads on hash change (no rebuild/bump needed for content fixes)."
 }
