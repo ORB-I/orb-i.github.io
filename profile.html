@@ -53,7 +53,7 @@
                 <div class="prof-stat"><strong id="prof-stat-friends">0</strong><span>Friends</span></div>
                 <div class="prof-stat"><strong id="prof-stat-games">0</strong><span>Games</span></div>
                 <div class="prof-stat"><strong id="prof-stat-played">0</strong><span>Played</span></div>
-                <div class="prof-stat" id="prof-stat-crumbs-wrap" style="display:none;"><strong id="prof-stat-crumbs">0</strong><span>Crumbs</span></div>
+                <div class="prof-stat" id="prof-stat-crumbs-wrap" style="display:none;"><strong id="prof-stat-crumbs">0</strong><span>Crumbl Coins</span></div>
                 <div class="prof-stat"><strong id="prof-stat-joined">-</strong><span>Joined</span></div>
                 <div class="prof-stat" id="prof-stat-age-wrap" style="display:none;"><strong id="prof-stat-age">-</strong><span>Age range</span></div>
               </div>
@@ -276,7 +276,11 @@
     if (!viewerId) {
       document.getElementById("prof-stat-games").textContent = "?";
     }
-    // Crumbs stays hidden until badges/wallet ship; Played fills from
+    // Crumbl Coins balance (public stat).
+    var _cw = document.getElementById("prof-stat-crumbs-wrap");
+    var _ce = document.getElementById("prof-stat-crumbs");
+    if (_cw && _ce && typeof profile.crumb_balance === "number") { _ce.textContent = profile.crumb_balance; _cw.style.display = ""; }
+    // Played fills from
     // played_count above (stays 0 until play_history_patch.sql is applied).
   }
   // Stats also load for signed-out viewers (games are public; friend /

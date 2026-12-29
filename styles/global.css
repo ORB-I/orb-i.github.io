@@ -315,6 +315,8 @@ code, .code {
 .dash-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .v1badge { display: inline-block; padding: 3px 10px; border-radius: 2px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); }
 .v1badge-coin { border-color: #8a6d1f; color: #e8c547; background: rgba(232,197,71,0.08); }
+.cs-coins { color: #e8c547 !important; font-weight: 800; }
+.cs-coins:hover { color: #f2d06b !important; }
 .v1badge-join { border-color: #1f6f7a; color: #4fd1d9; background: rgba(79,209,217,0.08); }
 .v1badge-verified { border-color: rgba(61,220,132,0.45); color: var(--green); background: rgba(61,220,132,0.10); }
 .dash-editform { margin-top: 8px; max-width: 420px; }
