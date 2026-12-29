@@ -340,7 +340,7 @@
         av.textContent = (name || "C").charAt(0).toUpperCase();
       }
       if (prof && p.username) { prof.href = "/profile.html?u=" + encodeURIComponent(p.username); prof.style.display = ""; }
-      if (coinEl && typeof p.crumb_balance === "number") { coinEl.textContent = "\u25CF " + p.crumb_balance + " Crumbl Coins"; coinEl.href = "/dashboard.html#sec-wallet"; coinEl.style.display = ""; }
+      if (coinEl && typeof p.crumb_balance === "number") { coinEl.textContent = "\u25CF " + p.crumb_balance.toLocaleString() + " Crumbl Coins"; coinEl.href = "/dashboard.html#sec-wallet"; coinEl.style.display = ""; }
       if (p.username) {
         var pub = "/profile.html?u=" + encodeURIComponent(p.username);
         var who = document.getElementById("cs-who");

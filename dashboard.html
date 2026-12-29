@@ -95,15 +95,19 @@
 <div class="v1panel v1panel-gold" id="sec-wallet">
               <div class="v1panel-head">
                 <span>&#9679; Crumbl Coins</span>
-                <span id="daily-balance">&#9679; 0</span>
+                <span id="daily-lifetime" class="muted small" title="Lifetime earned">Earned: 0</span>
               </div>
               <div class="v1panel-body">
+                <div id="daily-balance" class="daily-balance-big">&#9679; 0</div>
+                <div class="daily-sub">Your balance</div>
+                <div class="daily-spacer"></div>
                 <p class="daily-line"><span id="daily-streak">Streak: 0 days</span><span id="daily-next">Next: +10 &#9679;</span></p>
                 <div class="launcher-bar daily-bar"><div id="daily-bar-fill"></div></div>
                 <p class="daily-marks"><span>Day 1</span><span>Day 7 (+50)</span><span>Day 14+ (+100)</span></p>
                 <button class="btn btn-ghost daily-claim" id="daily-claim-btn" type="button">Claim today's Coins</button>
                 <p class="auth-msg" id="daily-msg"></p>
                 <p class="muted small" id="daily-note">Verify your email to earn Crumbl Coins.</p>
+                <p class="muted small">Virtual currency &mdash; no cash value, nothing to buy (yet).</p>
               </div>
             </div>
           </aside>
@@ -271,23 +275,38 @@
     loadDashboard(st);
   }).catch(function () { show(signedout); });
 
+  function fmtCoins(n) { return (Number(n) || 0).toLocaleString(); }
   function paintCrumbs(profile, st) {
     var bal = profile.crumb_balance || 0;
     var streak = profile.crumb_streak || 0;
+    var lifetime = profile.crumb_lifetime_earned || 0;
     var eligible = auth.benefitsEligible(profile, st.user);
-    var _cb = document.getElementById("dash-crumb-badge"); if (_cb) _cb.innerHTML = "&#9679; " + bal + " Crumbl Coins";
-    var _st = document.getElementById("dash-crumb-streak"); if (_st) { _st.textContent = "Streak: " + streak; _st.style.display = streak > 0 ? "" : "none"; }
-    (document.getElementById("daily-balance")||{set innerHTML(v){}}).innerHTML = "&#9679; " + bal;
+    var claimedToday = false;
+    try {
+      var today = new Date().toISOString().slice(0, 10);
+      claimedToday = !!profile.last_daily_claim && String(profile.last_daily_claim).slice(0, 10) === today;
+    } catch (e) {}
+    var _cb = document.getElementById("dash-crumb-badge");
+    if (_cb) { _cb.innerHTML = "&#9679; " + fmtCoins(bal) + " Crumbl Coins"; _cb.style.display = ""; }
+    var _st = document.getElementById("dash-crumb-streak"); if (_st) { _st.textContent = "Streak: " + streak + (streak === 1 ? " day" : " days"); _st.style.display = streak > 0 ? "" : "none"; }
+    var _bal = document.getElementById("daily-balance"); if (_bal) _bal.innerHTML = "&#9679; " + fmtCoins(bal);
+    var _life = document.getElementById("daily-lifetime"); if (_life) _life.textContent = "Earned: " + fmtCoins(lifetime);
     var _ds = document.getElementById("daily-streak"); if (_ds) _ds.textContent = "Streak: " + streak + (streak === 1 ? " day" : " days");
     var _dn = document.getElementById("daily-next"); if (_dn) _dn.innerHTML = "Next: +" + nextRewardFor(streak) + " &#9679;";
     var pct = Math.min(100, (streak % 14) / 14 * 100);
     var _db = document.getElementById("daily-bar-fill"); if (_db) _db.style.width = pct + "%";
     var btn = document.getElementById("daily-claim-btn");
-    var _dnote = document.getElementById("daily-note"); if (_dnote) _dnote.textContent = eligible
-      ? "One claim per day. Come back tomorrow to keep your streak."
-      : "Verify your email on the account page to earn Crumbl Coins.";
-    if (btn) btn.disabled = !eligible;
-    if (btn) btn.textContent = eligible ? "Claim today's Coins" : "Verify email to earn Coins";
+    var _dnote = document.getElementById("daily-note");
+    if (!eligible) {
+      if (_dnote) _dnote.textContent = "Verify your email on the account page to earn Crumbl Coins.";
+      if (btn) { btn.disabled = true; btn.textContent = "Verify email to earn Coins"; }
+    } else if (claimedToday) {
+      if (_dnote) _dnote.textContent = "Claimed today - come back tomorrow to keep your streak.";
+      if (btn) { btn.disabled = true; btn.textContent = "Claimed today \u2713"; }
+    } else {
+      if (_dnote) _dnote.textContent = "One claim per day. Come back tomorrow to keep your streak.";
+      if (btn) { btn.disabled = false; btn.textContent = "Claim today's Coins (+" + nextRewardFor(streak) + ")"; }
+    }
   }
 
   function loadDashboard(st) {
@@ -581,8 +600,12 @@
         var d = r.data || {};
         if (d.ok) {
           say("Claimed +" + d.claimed + " Crumbl Coins! Balance: " + d.balance, true);
-          paintCrumbs({ crumb_balance: d.balance, crumb_streak: d.streak, email_verified: true }, st);
+          var today = new Date().toISOString().slice(0, 10);
+          paintCrumbs({ crumb_balance: d.balance, crumb_streak: d.streak, crumb_lifetime_earned: (st.profile && st.profile.crumb_lifetime_earned || 0) + (d.claimed || 0), last_daily_claim: today, email_verified: true }, st);
+          var balEl = document.getElementById("daily-balance");
+          if (balEl) { balEl.classList.remove("coin-pop"); void balEl.offsetWidth; balEl.classList.add("coin-pop"); }
         } else if (d.error === "already_claimed") {
+          paintCrumbs({ crumb_balance: d.balance, crumb_streak: d.streak, last_daily_claim: new Date().toISOString().slice(0, 10), email_verified: true }, st);
           say("Already claimed today - come back tomorrow.", false);
         } else if (d.error === "email_not_verified") {
           say("Verify your email to earn Crumbl Coins.", false);

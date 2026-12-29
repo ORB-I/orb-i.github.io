@@ -279,7 +279,7 @@
     // Crumbl Coins balance (public stat).
     var _cw = document.getElementById("prof-stat-crumbs-wrap");
     var _ce = document.getElementById("prof-stat-crumbs");
-    if (_cw && _ce && typeof profile.crumb_balance === "number") { _ce.textContent = profile.crumb_balance; _cw.style.display = ""; }
+    if (_cw && _ce && typeof profile.crumb_balance === "number") { _ce.textContent = profile.crumb_balance.toLocaleString(); _cw.style.display = ""; }
     // Played fills from
     // played_count above (stays 0 until play_history_patch.sql is applied).
   }
