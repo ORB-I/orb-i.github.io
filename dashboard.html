@@ -110,7 +110,7 @@
 
         <hr class="dash-rule">
 
-        <!-- Recently played: no play history is recorded yet -->
+        <!-- Recently Played: recorded by the client on join (play_history_patch.sql) -->
         <section class="dash-section" id="sec-recent">
           <div class="dash-section-head">
             <h2>Recently Played</h2>
@@ -118,7 +118,7 @@
           </div>
           <div class="dash-empty" id="recent-empty">
             <div class="dash-empty-icon">&#127918;</div>
-            <p>No games played yet. Check back soon!</p>
+            <p id="recent-empty-text">No games played yet. Join a room from the client and it will show up here.</p>
           </div>
           <div class="grid" id="recent-grid" style="display:none;"></div>
         </section>
@@ -299,6 +299,8 @@
       c.from("games").select("*").eq("status", "published").eq("visibility", "public")
         .order("created_at", { ascending: false }).limit(12)
         .then(function (r) { if (!r.error) paintRecommended(r.data || []); });
+      // recently played (play history; empty until the client records a join)
+      paintRecentlyPlayed(c, uid);
       // rooms bridge
       c.from("room_memberships").select("*").eq("profile_id", uid).maybeSingle()
         .then(function (r) {
@@ -369,6 +371,33 @@
     document.getElementById("rec-seeall").style.display = "";
     games.forEach(function (g) { grid.appendChild(gameCard(g)); });
   }
+
+  function paintRecentlyPlayed(client, uid) {
+    var empty = document.getElementById("recent-empty");
+    var grid = document.getElementById("recent-grid");
+    client.from("play_history").select("supervisor_room_id,played_at")
+      .eq("profile_id", uid).order("played_at", { ascending: false }).limit(12)
+      .then(function (hr) {
+        if (hr.error || !(hr.data || []).length) { return; } // honest empty state stands
+        var plays = hr.data;
+        var roomIds = plays.map(function (p) { return p.supervisor_room_id; });
+        client.from("games").select("*")
+          .in("supervisor_room_id", roomIds).eq("status", "published")
+          .then(function (gr) {
+            var byRoom = {};
+            ((gr && gr.data) || []).forEach(function (g) { byRoom[g.supervisor_room_id] = g; });
+            var ordered = [];
+            plays.forEach(function (p) { if (byRoom[p.supervisor_room_id]) ordered.push(byRoom[p.supervisor_room_id]); });
+            if (!ordered.length) return;
+            empty.style.display = "none";
+            grid.style.display = "";
+            var seeAll = document.getElementById("recent-seeall");
+            if (seeAll) seeAll.style.display = "";
+            ordered.forEach(function (g) { grid.appendChild(gameCard(g)); });
+          });
+      });
+  }
+
   function paintMyGames(client, uid, games) {
     var box = document.getElementById("my-games-list");
     box.innerHTML = "";

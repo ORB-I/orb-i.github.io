@@ -193,15 +193,23 @@
 
   function loadStats(client, viewerId, profile) {
     var pid = profile.id;
-    client.from("friendships").select("id,status,requester_id,addressee_id")
-      .or("requester_id.eq." + pid + ",addressee_id.eq." + pid).limit(200)
-      .then(function (r) {
-        var rows = (r && r.data) || [];
-        // Anon/pair RLS: as another user you only see rows involving you,
-        // so this is a lower bound; exact totals need a public RPC later.
-        document.getElementById("prof-stat-friends").textContent =
-          rows.filter(function (f) { return f.status === "accepted"; }).length;
-      });
+    // Exact accepted-friend total via friend_count RPC (play_history_patch.sql);
+    // falls back to the pair-RLS-visible count until the patch is applied.
+    client.rpc("friend_count", { p_profile_id: pid }).then(function (r) {
+      var el = document.getElementById("prof-stat-friends");
+      if (!r.error && typeof r.data === "number") { el.textContent = r.data; return; }
+      client.from("friendships").select("id,status")
+        .or("requester_id.eq." + pid + ",addressee_id.eq." + pid).limit(200)
+        .then(function (fr) {
+          var rows = (fr && fr.data) || [];
+          el.textContent = rows.filter(function (f) { return f.status === "accepted"; }).length;
+        });
+    });
+    // Played stat: distinct rooms from play history (played_count RPC).
+    client.rpc("played_count", { p_profile_id: pid }).then(function (r) {
+      var el = document.getElementById("prof-stat-played");
+      if (!r.error && typeof r.data === "number") el.textContent = r.data;
+    });
     client.from("games").select("*").eq("owner_id", pid)
       .eq("status", "published").order("created_at", { ascending: false }).limit(24)
       .then(function (r) {
@@ -223,11 +231,11 @@
     if (!viewerId) {
       document.getElementById("prof-stat-games").textContent = "?";
     }
-    // Played / Crumbs stay hidden until play history + badges/wallet ship.
-    document.getElementById("prof-stat-played").style.display = "none";
+    // Crumbs stays hidden until badges/wallet ship; Played fills from
+    // played_count above (stays 0 until play_history_patch.sql is applied).
   }
-  // Stats also load for signed-out viewers (games are public; friends
-  // count will read 0 under pair-RLS until a public count RPC exists).
+  // Stats also load for signed-out viewers (games are public; friend /
+  // played counts come from the public count RPCs).
   (function loadPublicGames() {
     auth.client().then(function (c) {
       if (!c) return;
