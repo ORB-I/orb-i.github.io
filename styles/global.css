@@ -129,6 +129,13 @@ main { flex: 1; }
 
 .section { padding: 56px 0; }
 .section-tight { padding: 28px 0; }
+.legal-page { max-width: 760px; }
+.legal-page h2 { margin: 28px 0 10px; font-size: 20px; }
+.legal-page h3 { margin: 20px 0 8px; font-size: 16px; }
+.legal-page p, .legal-page li { line-height: 1.65; color: var(--text-dim); }
+.legal-page ul, .legal-page ol { margin: 8px 0 14px 22px; }
+.legal-page code { background: var(--panel); padding: 1px 6px; border-radius: 4px; }
+.legal-nav { margin: 10px 0 18px; }
 
 /* ---------- Hero (V1 landing) ---------- */
 
