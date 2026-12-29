@@ -40,7 +40,20 @@
         var user = (r && r.data && r.data.session && r.data.session.user) || null;
         if (!user) return { user: null, profile: null };
         return c.from("profiles").select("*").eq("id", user.id).maybeSingle()
-          .then(function (p) { return { user: user, profile: (p && p.data) || null }; })
+          .then(function (p) {
+            var profile = (p && p.data) || null;
+            // Enforce punishments: banned/suspended accounts are
+            // signed out on the web (supervisor/native enforcement
+            // layers on the same table later).
+            if (profile && profile.role === "owner") return { user: user, profile: profile };
+            return checkPunishment(c).then(function (pun) {
+              if (!pun) return { user: user, profile: profile };
+              try { sessionStorage.setItem(PUNISH_KEY, JSON.stringify(pun)); } catch (e) {}
+              try { localStorage.setItem(PUNISH_KEY, JSON.stringify(pun)); } catch (e) {}
+              return c.auth.signOut().then(function () { return { user: null, profile: null, punishment: pun }; })
+                .catch(function () { return { user: null, profile: null, punishment: pun }; });
+            }).catch(function () { return { user: user, profile: profile }; });
+          })
           .catch(function () { return { user: user, profile: null }; });
       });
     });
@@ -166,6 +179,48 @@
     el.appendChild(img);
   }
 
+
+  // Punishment enforcement (web): if the signed-in account is banned
+  // or suspended, sign them out and remember why, so the login page
+  // can show the notice. Runs once per page load; failures (RPC not
+  // deployed yet, offline) never block a normal login.
+  var PUNISH_KEY = "crumblt-punishment-notice";
+  function punishmentNotice(p) {
+    if (!p) return "";
+    var when = "";
+    if (p.expires_at) {
+      var d = new Date(p.expires_at);
+      when = isNaN(d) ? "" : " until " + d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+    var base = p.kind === "ban"
+      ? "This account is banned from Crumblt" + (p.expires_at ? when : " permanently")
+      : "This account is suspended" + when;
+    if (p.reason) base += ": " + p.reason;
+    return base + ". You have been signed out.";
+  }
+  function checkPunishment(client) {
+    if (!client) return Promise.resolve(null);
+    return client.rpc("my_active_punishment").then(function (r) {
+      if (r.error || !r.data || !r.data.length) return null;
+      return r.data[0];
+    }).catch(function () { return null; });
+  }
+  function enforcePunishment() {
+    return ready().then(function (c) {
+      if (!c) return null;
+      return c.auth.getSession().then(function (r) {
+        var user = (r && r.data && r.data.session && r.data.session.user) || null;
+        if (!user) return null;
+        return checkPunishment(c).then(function (p) {
+          if (!p) return null;
+          try { sessionStorage.setItem(PUNISH_KEY, JSON.stringify(p)); } catch (e) {}
+          try { localStorage.setItem(PUNISH_KEY, JSON.stringify(p)); } catch (e) {}
+          return c.auth.signOut().then(function () { return p; }).catch(function () { return p; });
+        });
+      }).catch(function () { return null; });
+    });
+  }
+
   window.CRUMBLT_AUTH = {
     configured: configured,
     client: ready,
@@ -180,7 +235,10 @@
     displayNameFor: displayNameFor,
     avatarUrl: avatarUrl,
     paintAvatar: paintAvatar,
-    realContactEmail: realContactEmail
+    realContactEmail: realContactEmail,
+    checkPunishment: checkPunishment,
+    punishmentNotice: punishmentNotice,
+    punishmentStorageKey: PUNISH_KEY
   };
 
   // Global side menu: anchored to the very left edge on every page that

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -95,7 +95,7 @@
 
 <footer class="footer">
   <div class="container footer-inner">
-    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.3</span>
+    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.6</span>
     <span>
       <a href="/">Home</a> &middot;
       <a href="/download.html">Download</a> &middot;
@@ -136,6 +136,12 @@
 
   function refresh() {
     auth.state().then(function (st) {
+      if (st && st.punishment) {
+        loginForm.style.display = ""; accountView.style.display = "none";
+        msg.textContent = auth.punishmentNotice(st.punishment);
+        msg.className = "auth-msg err punished";
+        return;
+      }
       signupForm.style.display = "none";
       if (st.user) {
         loginForm.style.display = "none";
@@ -171,8 +177,18 @@
           });
         }).then(function (r) {
         if (r.error) return say("Invalid login - check your email/username and password.");
-        say("Signed in. Welcome back!", true);
-        refresh();
+        return auth.checkPunishment(c).then(function (pun) {
+          if (pun) {
+            try { sessionStorage.setItem(auth.punishmentStorageKey, JSON.stringify(pun)); } catch (e) {}
+            try { localStorage.setItem(auth.punishmentStorageKey, JSON.stringify(pun)); } catch (e) {}
+            return c.auth.signOut().then(function () {
+              msg.textContent = auth.punishmentNotice(pun);
+              msg.className = "auth-msg err punished";
+            }).catch(function () { say(auth.punishmentNotice(pun)); });
+          }
+          say("Signed in. Welcome back!", true);
+          refresh();
+        }).catch(function () { say("Signed in. Welcome back!", true); refresh(); });
       });
     }).catch(function () { say("Sign-in failed. Try again."); });
   });
@@ -228,6 +244,16 @@
     auth.client().then(function (c) { if (c) return c.auth.signOut(); })
       .then(refresh).catch(refresh);
   }
+  try {
+    var _storedPun = sessionStorage.getItem(auth.punishmentStorageKey) || localStorage.getItem(auth.punishmentStorageKey);
+    if (_storedPun) {
+      var _p = JSON.parse(_storedPun);
+      msg.textContent = auth.punishmentNotice(_p);
+      msg.className = "auth-msg err punished";
+      sessionStorage.removeItem(auth.punishmentStorageKey);
+      localStorage.removeItem(auth.punishmentStorageKey);
+    }
+  } catch (e) {}
   logoutBtn.addEventListener("click", logout);
   logoutBtn2.addEventListener("click", logout);
   refresh();
@@ -236,3 +262,5 @@
 
 </body>
 </html>
+
+

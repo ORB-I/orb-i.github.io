@@ -405,6 +405,18 @@ body.has-side .container { padding-left: 28px; padding-right: 28px; }
 .admin-quick h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-faint); }
 .admin-quick button { display: block; width: 100%; margin-bottom: 8px; }
 .admin-quick button:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-danger { background: var(--red-dark); color: #fff; border: 1px solid var(--red); }
+.btn-danger:hover { background: var(--red); }
+.btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+.admin-quick label { display: block; font-size: 12px; color: var(--text-faint); margin: 8px 0 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+.admin-quick input[type="number"], .admin-quick input[type="text"] { width: 100%; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); padding: 7px 9px; font-family: inherit; font-size: 13.5px; }
+.admin-suspend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.admin-suspend-row input { flex: 1; }
+.punishment-chip { font-size: 11px; padding: 3px 8px; letter-spacing: 0.06em; }
+.punishment-chip.is-ban { border-color: var(--red); color: #fff; background: var(--red-dark); }
+.punishment-chip.is-suspend { border-color: #d9a441; color: #e8b64c; background: var(--panel); }
+.auth-msg.err.punished { border-color: var(--red); color: #ffb3ba; }
+
 .admin-pane { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; min-height: 300px; }
 .admin-pane h2 { margin: 0 0 12px; font-size: 18px; }
 .admin-search { display: flex; gap: 8px; margin-bottom: 12px; }

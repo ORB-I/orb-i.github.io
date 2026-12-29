@@ -63,7 +63,7 @@
             <a href="#users" data-view="users" class="active">User List</a>
             <a href="#badges-create" data-view="badges-create">Create Badges</a>
             <a href="#badges-manage" data-view="badges-manage">Add/Revoke Badges</a>
-            <a href="#punishments" data-view="punishments" class="disabled">Active Punishments</a>
+            <a href="#punishments" data-view="punishments">Active Punishments</a>
           </nav>
 
           <div class="admin-content">
@@ -75,9 +75,18 @@
             <div class="admin-cols">
               <aside class="admin-quick">
                 <h3>Quick Actions</h3>
-                <button type="button" class="btn btn-ghost" id="admin-ban-btn" disabled>Ban</button>
+                <button type="button" class="btn btn-danger" id="admin-ban-btn" disabled>Ban</button>
+                <label for="admin-suspend-hours">Suspend for</label>
+                <div class="admin-suspend-row">
+                  <input type="number" id="admin-suspend-hours" min="1" max="8760" value="24" aria-label="Suspend duration in hours">
+                  <span class="muted small">hours</span>
+                </div>
                 <button type="button" class="btn btn-ghost" id="admin-suspend-btn" disabled>Suspend</button>
-                <p class="muted small">Punishments land in a later slice.</p>
+                <label for="admin-punish-reason">Reason</label>
+                <input type="text" id="admin-punish-reason" maxlength="300" placeholder="Optional reason" aria-label="Punishment reason">
+                <p class="muted small" id="admin-punish-hint">Pick a user from the list first.</p>
+                <p class="muted small" id="admin-punish-msg"></p>
+                <button type="button" class="btn btn-ghost btn-sm" id="admin-lift-btn" style="display:none;">Lift punishment</button>
               </aside>
 
               <!-- User list pane -->
@@ -122,6 +131,14 @@
                 <h2>Add / Revoke Badges</h2>
                 <p class="muted small">Pick a user from the User List first, then award or revoke badges here. Revoking is instant and shows on their profile immediately.</p>
                 <div id="badge-manage-body"><p class="muted">No user selected.</p></div>
+              </section>
+
+              <!-- Active punishments pane -->
+              <section class="admin-pane" id="pane-punishments" style="display:none;">
+                <h2>Active Punishments</h2>
+                <p class="muted small">Banned and suspended accounts are signed out on the website until the punishment expires or is lifted. Permanent bans stay until lifted here.</p>
+                <div id="admin-punish-list"><p class="muted">Loading punishments...</p></div>
+                <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-punish-refresh">Refresh list</button></p>
               </section>
 
               <!-- Selected-user info pane -->
@@ -173,7 +190,7 @@
     var d = new Date(iso);
     return isNaN(d) ? "-" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
-  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage"];
+  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage", "pane-punishments"];
   function paneShow(id) {
     PANE_IDS.forEach(function (p) {
       var el = document.getElementById(p);
@@ -204,10 +221,12 @@
       var name = u.display_name || u.username || "User";
       var handle = "@" + (u.username || "");
       var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : "") + '">' + esc(u.role || "user") + '</span>';
+      var pBmp = punishByProfile[u.id];
+      var pBadge = pBmp ? '<span class="badge-chip punishment-chip ' + (pBmp.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (pBmp.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span>' : "";
       btn.innerHTML =
         '<span class="admin-avatar"></span>' +
         '<span class="who"><strong>' + esc(name) + '</strong><small>' + esc(handle) + '</small></span>' +
-        roleBadge;
+        roleBadge + pBadge;
       var av = btn.querySelector(".admin-avatar");
       if (u.avatar_url) {
         auth.client().then(function (c) {
@@ -232,6 +251,7 @@
     if (hd) hd.innerHTML = esc("@" + (u.username || "")) + " &middot; <a href=\"/profile.html?u=" + encodeURIComponent(u.username || "") + "\">Public profile</a>";
     if (hdr) hdr.style.display = "";
     renderUserInfo(u);
+    syncQuickActions();
     paneShow("pane-user-info");
     renderUserList(document.getElementById("admin-user-search").value);
   }
@@ -250,7 +270,7 @@
     });
     html += "</dl>";
     if (u.bio) html += '<p class="muted small">' + esc(u.bio) + "</p>";
-    html += '<p class="muted small" id="admin-user-extra">Loading counts...</p><div id="admin-user-badges"></div>';
+    html += '<p class="muted small" id="admin-user-extra">Loading counts...</p><div id="admin-user-punishment"></div><div id="admin-user-badges"></div>';
     body.innerHTML = html;
     auth.client().then(function (c) {
       if (!c) return;
@@ -269,6 +289,13 @@
           if (owned.length) owned.forEach(function (b) { bw.appendChild(badgeChip(b)); });
         }
         if (extra) extra.textContent = "Friends: " + vals[0] + " \u00b7 Played: " + vals[1] + " \u00b7 Published games: " + vals[2];
+        var prow = document.getElementById("admin-user-punishment");
+        var cur = punishByProfile[u.id];
+        if (prow) {
+          if (cur) {
+            prow.innerHTML = '<span class="badge-chip punishment-chip ' + (cur.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (cur.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span> <span class="muted small">' + esc(cur.reason || "") + (cur.expires_at ? " \u00b7 until " + esc(fmtWhen(cur.expires_at)) : " \u00b7 permanent") + '</span>';
+          } else { prow.innerHTML = ""; }
+        }
       });
     });
   }
@@ -377,6 +404,122 @@
     });
   }
 
+
+  // ---- Punishments (ban / suspend / lift) ----
+  var activePunishments = []; // rows from active_punishments()
+  var punishByProfile = {};   // profile_id -> row
+  function fmtWhen(iso) {
+    if (!iso) return "permanent";
+    var d = new Date(iso);
+    return isNaN(d) ? "permanent" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function syncQuickActions() {
+    var banBtn = document.getElementById("admin-ban-btn");
+    var susBtn = document.getElementById("admin-suspend-btn");
+    var liftBtn = document.getElementById("admin-lift-btn");
+    var hint = document.getElementById("admin-punish-hint");
+    var canPunish = !!selected && selected.role !== "owner";
+    if (banBtn) banBtn.disabled = !canPunish;
+    if (susBtn) susBtn.disabled = !canPunish;
+    var cur = selected ? punishByProfile[selected.id] : null;
+    if (liftBtn) liftBtn.style.display = cur ? "" : "none";
+    if (hint) {
+      if (!selected) hint.textContent = "Pick a user from the list first.";
+      else if (selected.role === "owner") hint.textContent = "Owner accounts cannot be punished.";
+      else if (cur) hint.textContent = "Currently " + cur.kind + "ed" + (cur.expires_at ? " until " + fmtWhen(cur.expires_at) : " (permanent)") + ". Applying a new punishment replaces it.";
+      else hint.textContent = "No active punishment for this user.";
+    }
+    if (banBtn && selected && selected.role !== "owner") banBtn.textContent = cur && cur.kind === "ban" ? "Ban (active)" : "Ban";
+  }
+  function indexPunishments(rows) {
+    activePunishments = rows || [];
+    punishByProfile = {};
+    activePunishments.forEach(function (p) { punishByProfile[p.profile_id] = p; });
+  }
+  function loadPunishments() {
+    var list = document.getElementById("admin-punish-list");
+    return auth.client().then(function (c) {
+      if (!c) return;
+      return c.rpc("active_punishments").then(function (r) {
+        if (r.error) { if (list) list.innerHTML = '<p class="muted">Could not load punishments: ' + esc(r.error.message) + '</p>'; return; }
+        indexPunishments(r.data || []);
+        renderPunishList();
+        syncQuickActions();
+      }).catch(function () {});
+    });
+  }
+  function renderPunishList() {
+    var list = document.getElementById("admin-punish-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (!activePunishments.length) { list.innerHTML = '<p class="muted">No active punishments. Peace and quiet.</p>'; return; }
+    activePunishments.forEach(function (p) {
+      var row = document.createElement("div");
+      row.className = "admin-badgerow";
+      var chip = document.createElement("span");
+      chip.className = "badge-chip punishment-chip " + (p.kind === "ban" ? "is-ban" : "is-suspend");
+      chip.textContent = (p.kind === "ban" ? "BANNED" : "SUSPENDED") + " @" + (p.username || "");
+      row.appendChild(chip);
+      var meta = document.createElement("span");
+      meta.className = "muted small";
+      var who = p.display_name ? p.display_name + " " : "";
+      meta.textContent = who + "(" + fmtWhen(p.created_at) + (p.expires_at ? " \u2192 " + fmtWhen(p.expires_at) : " \u2192 permanent") + ")" + (p.reason ? " - " + p.reason : "");
+      row.appendChild(meta);
+      var lift = document.createElement("button");
+      lift.type = "button";
+      lift.className = "btn btn-ghost btn-sm";
+      lift.textContent = "Lift";
+      lift.addEventListener("click", function () { liftPunishment(p.id, p.username); });
+      row.appendChild(lift);
+      var view = document.createElement("button");
+      view.type = "button";
+      view.className = "btn btn-ghost btn-sm";
+      view.textContent = "View user";
+      view.addEventListener("click", function () {
+        var u = allUsers.filter(function (x) { return x.id === p.profile_id; })[0];
+        if (u) selectUser(u);
+        else if (p.username) location.href = "/profile.html?u=" + encodeURIComponent(p.username);
+      });
+      row.appendChild(view);
+      list.appendChild(row);
+    });
+  }
+  function liftPunishment(id, username) {
+    if (!window.confirm("Lift this punishment" + (username ? " for @" + username : "") + "?")) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("lift_punishment", { p_punishment_id: id }).then(function (r) {
+        if (r.error) { alert("Could not lift: " + r.error.message); return; }
+        return loadPunishments().then(function () { if (selected) renderUserInfo(selected); });
+      }).catch(function () { alert("Could not lift punishment."); });
+    });
+  }
+  function applyPunishment(kind) {
+    if (!selected) return;
+    var reasonEl = document.getElementById("admin-punish-reason");
+    var reason = reasonEl ? reasonEl.value.trim() : "";
+    var hours = null;
+    var label = kind === "ban" ? "Ban" : "Suspend";
+    var hoursEl = document.getElementById("admin-suspend-hours");
+    if (kind === "suspend") {
+      hours = parseInt(hoursEl && hoursEl.value, 10);
+      if (!hours || hours < 1) { alert("Give a suspension length in hours (at least 1)."); return; }
+      label += " for " + hours + "h";
+    }
+    var msg = "Really " + label.toLowerCase() + " @" + (selected.username || "") + "?" + (reason ? "\nReason: " + reason : "");
+    if (!window.confirm(msg)) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("apply_punishment", { p_profile_id: selected.id, p_kind: kind, p_reason: reason, p_hours: hours }).then(function (r) {
+        var note = document.getElementById("admin-punish-msg");
+        if (r.error) { alert(label + " failed: " + r.error.message); if (note) note.textContent = ""; return; }
+        if (note) note.textContent = label + " applied to @" + (selected.username || "") + ".";
+        if (reasonEl) reasonEl.value = "";
+        return loadPunishments().then(function () { if (selected) renderUserInfo(selected); });
+      }).catch(function () { alert(label + " failed."); });
+    });
+  }
+
   auth.state().then(function (st) {
     if (!st.user) { show(signedout); return; }
     var role = (st.profile && st.profile.role) || "user";
@@ -388,6 +531,20 @@
         + " (" + role + ")";
     }
     show(main);
+
+    // Punishment quick actions.
+    var banBtn = document.getElementById("admin-ban-btn");
+    var susBtn = document.getElementById("admin-suspend-btn");
+    var liftBtn = document.getElementById("admin-lift-btn");
+    if (banBtn) banBtn.addEventListener("click", function () { applyPunishment("ban"); });
+    if (susBtn) susBtn.addEventListener("click", function () { applyPunishment("suspend"); });
+    if (liftBtn) liftBtn.addEventListener("click", function () {
+      var cur = selected ? punishByProfile[selected.id] : null;
+      if (cur) liftPunishment(cur.id, cur.username);
+    });
+    var punishRefresh = document.getElementById("admin-punish-refresh");
+    if (punishRefresh) punishRefresh.addEventListener("click", function () { loadPunishments(); });
+    loadPunishments();
 
     // Badge create form + live preview.
     ["badge-name", "badge-icon", "badge-color"].forEach(function (id) {
@@ -432,6 +589,7 @@
         if (view === "users") paneShow("pane-users");
         else if (view === "badges-create") { loadBadges(); paneShow("pane-badges-create"); }
         else if (view === "badges-manage") { renderBadgeManage(); paneShow("pane-badges-manage"); }
+        else if (view === "punishments") { loadPunishments(); paneShow("pane-punishments"); }
       });
     });
 
