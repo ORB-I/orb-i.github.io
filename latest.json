@@ -8,5 +8,5 @@
                    "sha256":  "5b3a4486693c83a851978ae5c56d8f2c0f1345c67ec7b31ef3ad6835a93097ff",
                    "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
                },
-    "notes":  "Play history: Recently Played + profile Played/friend counts; doc/stub hygiene. Supervisor rooms sync with website; display name shown everywhere."
+    "notes":  "Play history: Recently Played + profile Played/friend counts; launcher same-version repack fix. Supervisor rooms sync; display name everywhere."
 }
