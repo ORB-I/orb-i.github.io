@@ -212,6 +212,7 @@
         '<a href="/login.html" data-page="login.html" id="cs-account" style="display:none;">Account</a>' +
         '<span id="cs-dash-sections"></span>' +
         '<a href="" id="cs-profile" style="display:none;">Public profile</a>' +
+        '<a href="/admin.html" data-page="admin.html" id="cs-admin" style="display:none;">Admin</a>' +
         '<button id="cs-logout" type="button" style="display:none;">Log out</button>' +
         '<button id="cs-panic" type="button" title="Close this tab (with the XP error sound)">&#9888; Panic</button>' +
       '</nav>';
@@ -260,6 +261,7 @@
       var login = document.getElementById("cs-login");
       var prof = document.getElementById("cs-profile");
       var out = document.getElementById("cs-logout");
+    var adminLink = document.getElementById("cs-admin");
       var name = displayNameFor(st.user, st.profile);
       var p = st.profile || {};
       if (chip) chip.style.display = "";
@@ -278,6 +280,7 @@
         av.textContent = (name || "C").charAt(0).toUpperCase();
       }
       if (prof && p.username) { prof.href = "/profile.html?u=" + encodeURIComponent(p.username); prof.style.display = ""; }
+      if (adminLink && (p.role === "owner" || p.role === "admin")) adminLink.style.display = "";
     });
   }
   document.addEventListener("DOMContentLoaded", buildSide);
