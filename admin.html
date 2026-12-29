@@ -54,7 +54,7 @@
            action must be enforced server-side (is_admin_or_owner()),
            not just hidden in the UI. -->
       <div id="admin-main" style="display:none;">
-        <p class="eyebrow">Crumblt owner</p>
+        <p class="eyebrow" id="admin-eyebrow">Crumblt owner</p>
         <h1 style="margin:4px 0 8px;">Admin</h1>
         <p class="muted">Signed in as <strong id="admin-who">owner</strong>.</p>
 
@@ -220,7 +220,7 @@
       btn.className = "admin-userrow" + (selected && selected.id === u.id ? " selected" : "");
       var name = u.display_name || u.username || "User";
       var handle = "@" + (u.username || "");
-      var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : "") + '">' + esc(u.role || "user") + '</span>';
+      var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : u.role === "moderator" ? " moderator" : "") + '">' + esc(u.role || "user") + '</span>';
       var pBmp = punishByProfile[u.id];
       var pBadge = pBmp ? '<span class="badge-chip punishment-chip ' + (pBmp.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (pBmp.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span>' : "";
       btn.innerHTML =
@@ -270,8 +270,31 @@
     });
     html += "</dl>";
     if (u.bio) html += '<p class="muted small">' + esc(u.bio) + "</p>";
+    if (!window.__adminIsMod && (u.role || "user") !== "owner") {
+      html += '<p class="small" style="margin-top:10px;">Set role: '
+        + '<select id="admin-set-role"><option value="">unchanged</option><option value="user">user</option><option value="moderator">moderator</option><option value="admin">admin</option></select> '
+        + '<button type="button" class="btn btn-ghost btn-sm" id="admin-set-role-btn">Apply</button></p><p class="muted small" id="admin-set-role-msg"></p>';
+    }
     html += '<p class="muted small" id="admin-user-extra">Loading counts...</p><div id="admin-user-punishment"></div><div id="admin-user-badges"></div>';
     body.innerHTML = html;
+    var roleBtn = document.getElementById("admin-set-role-btn");
+    if (roleBtn) roleBtn.addEventListener("click", function () {
+      var sel = document.getElementById("admin-set-role");
+      var want = sel ? sel.value : "";
+      if (!want) return;
+      if (!window.confirm("Set @" + (u.username || "") + " to " + want + "?")) return;
+      auth.client().then(function (c) {
+        if (!c) return;
+        c.rpc("set_role", { p_profile_id: u.id, p_role: want }).then(function (r) {
+          var m = document.getElementById("admin-set-role-msg");
+          if (r.error) { if (m) m.textContent = "Failed: " + r.error.message; return; }
+          u.role = want;
+          if (m) m.textContent = "Role set to " + want + ".";
+          renderUserList(document.getElementById("admin-user-search").value);
+          syncQuickActions();
+        }).catch(function () {});
+      });
+    });
     auth.client().then(function (c) {
       if (!c) return;
       var extra = document.getElementById("admin-user-extra");
@@ -418,14 +441,18 @@
     var susBtn = document.getElementById("admin-suspend-btn");
     var liftBtn = document.getElementById("admin-lift-btn");
     var hint = document.getElementById("admin-punish-hint");
-    var canPunish = !!selected && selected.role !== "owner";
-    if (banBtn) banBtn.disabled = !canPunish;
+    function rankOf(r) { return r === "owner" ? 100 : r === "admin" ? 80 : r === "moderator" ? 50 : 0; }
+    var myRank = window.__adminRank || 0;
+    var canPunish = !!selected && rankOf(selected.role || "user") < myRank;
+    if (banBtn) { banBtn.disabled = !canPunish || window.__adminIsMod; banBtn.title = window.__adminIsMod ? "Moderators cannot ban" : ""; }
+    if (window.__adminIsMod) { var hh = document.getElementById("admin-suspend-hours"); if (hh && parseInt(hh.value, 10) > 168) hh.value = "168"; }
     if (susBtn) susBtn.disabled = !canPunish;
     var cur = selected ? punishByProfile[selected.id] : null;
     if (liftBtn) liftBtn.style.display = cur ? "" : "none";
     if (hint) {
       if (!selected) hint.textContent = "Pick a user from the list first.";
-      else if (selected.role === "owner") hint.textContent = "Owner accounts cannot be punished.";
+      else if (!canPunish) hint.textContent = "You cannot punish someone at or above your rank.";
+      else if (window.__adminIsMod) hint.textContent = "Moderators can suspend for up to 7 days (no bans).";
       else if (cur) hint.textContent = "Currently " + cur.kind + "ed" + (cur.expires_at ? " until " + fmtWhen(cur.expires_at) : " (permanent)") + ". Applying a new punishment replaces it.";
       else hint.textContent = "No active punishment for this user.";
     }
@@ -523,7 +550,12 @@
   auth.state().then(function (st) {
     if (!st.user) { show(signedout); return; }
     var role = (st.profile && st.profile.role) || "user";
-    if (role !== "owner" && role !== "admin") { show(denied); return; }
+    if (role !== "owner" && role !== "admin" && role !== "moderator") { show(denied); return; }
+    var isMod = role === "moderator";
+    var myRank = role === "owner" ? 100 : role === "admin" ? 80 : isMod ? 50 : 0;
+    window.__adminRole = role;
+    window.__adminIsMod = isMod;
+    window.__adminRank = myRank;
     var who = document.getElementById("admin-who");
     if (who) {
       var prof = st.profile || {};
@@ -531,6 +563,11 @@
         + " (" + role + ")";
     }
     show(main);
+    if (isMod) {
+      document.querySelectorAll('[data-view="badges-create"],[data-view="badges-manage"]').forEach(function (a) { a.style.display = "none"; });
+      var eb = document.getElementById("admin-eyebrow"); if (eb) eb.textContent = "Crumblt moderator";
+      var h1 = document.querySelector("#admin-main h1"); if (h1) h1.textContent = "Moderation";
+    }
 
     // Punishment quick actions.
     var banBtn = document.getElementById("admin-ban-btn");

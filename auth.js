@@ -344,7 +344,7 @@
         if (av) { av.href = pub; av.title = "Public profile"; }
         if (who) { who.href = pub; who.title = "Public profile"; }
       }
-      if (adminLink && (p.role === "owner" || p.role === "admin")) adminLink.style.display = "";
+      if (adminLink && (p.role === "owner" || p.role === "admin" || p.role === "moderator")) adminLink.style.display = "";
     });
   }
   document.addEventListener("DOMContentLoaded", buildSide);

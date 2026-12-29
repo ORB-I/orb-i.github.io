@@ -433,6 +433,7 @@ body.has-side .container { padding-left: 28px; padding-right: 28px; }
 .admin-userrow .who small { color: var(--text-faint); }
 .admin-rolebadge { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 2px; border: 1px solid var(--border); color: var(--text-dim); text-transform: uppercase; }
 .admin-rolebadge.owner { border-color: var(--red); color: var(--red); }
+.admin-rolebadge.moderator { border-color: #f4a261; color: #f4a261; }
 .badge-chip { display: inline-block; padding: 7px 16px; border: 1.5px solid var(--red); border-radius: 2px; font-size: 16px; font-weight: 700; background: var(--panel); margin: 0 8px 8px 0; }
 .admin-badgerow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .admin-badge-row { display: flex; gap: 16px; align-items: end; margin-top: 10px; flex-wrap: wrap; }
