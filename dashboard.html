@@ -55,6 +55,7 @@
                 <span class="v1badge v1badge-coin" id="dash-crumb-badge" style="display:none;">&#9679; 0 Crumbs</span>
                 <span class="v1badge v1badge-join" id="dash-joined-badge">Joined -</span>
                 <span class="v1badge v1badge-verified" id="dash-verified-badge" style="display:none;">Email verified</span>
+                <span id="dash-badge-chips"></span>
               </div>
               <p class="muted small" id="dash-bio-line"></p>
               <form id="profile-form" class="dash-editform">
@@ -223,6 +224,7 @@
     var rmBtn = document.getElementById("avatar-remove-btn");
     if (rmBtn) rmBtn.style.display = profile.avatar_url ? "" : "none";
     document.getElementById("dash-joined-badge").textContent = "Joined " + fmtDate(profile.created_at || st.user.created_at);
+    paintOwnBadges(profile);
     if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
     var vp = document.getElementById("dash-view-profile");
     if (vp && profile.username) vp.href = "/profile.html?u=" + encodeURIComponent(profile.username);
@@ -396,6 +398,33 @@
             ordered.forEach(function (g) { grid.appendChild(gameCard(g)); });
           });
       });
+  }
+
+
+  function paintOwnBadges(profile) {
+    if (!profile || !profile.id) return;
+    var wrap = document.getElementById("dash-badge-chips");
+    if (!wrap) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.from("profile_badges").select("badge_id,badges(name,description,icon,color)")
+        .eq("profile_id", profile.id).order("awarded_at", { ascending: true })
+        .then(function (r) {
+          if (r.error) return;
+          wrap.innerHTML = "";
+          (r.data || []).forEach(function (x) {
+            if (!x.badges) return;
+            var b = x.badges;
+            var chip = document.createElement("span");
+            chip.className = "badge-chip";
+            chip.style.borderColor = b.color || "#e63946";
+            chip.style.color = b.color || "#e63946";
+            chip.title = b.description || b.name;
+            chip.textContent = (b.icon ? b.icon + " " : "") + b.name;
+            wrap.appendChild(chip);
+          });
+        }).catch(function () {});
+    });
   }
 
   function paintMyGames(client, uid, games) {

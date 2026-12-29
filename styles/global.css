@@ -419,6 +419,13 @@ body.has-side .container { padding-left: 28px; padding-right: 28px; }
 .admin-userrow .who small { color: var(--text-faint); }
 .admin-rolebadge { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 2px; border: 1px solid var(--border); color: var(--text-dim); text-transform: uppercase; }
 .admin-rolebadge.owner { border-color: var(--red); color: var(--red); }
+.badge-chip { display: inline-block; padding: 2px 9px; border: 1.5px solid var(--red); border-radius: 2px; font-size: 12px; font-weight: 700; background: var(--panel); margin: 0 6px 6px 0; }
+.admin-badgerow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.admin-badge-row { display: flex; gap: 16px; align-items: end; margin-top: 10px; flex-wrap: wrap; }
+.admin-badge-row input[type="text"] { background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); padding: 8px 10px; font-family: inherit; }
+.admin-badge-preview { padding-bottom: 6px; }
+#badge-create-form label { display: block; margin-top: 10px; font-size: 13px; color: var(--text-dim); }
+#badge-create-form input[type="text"] { width: 100%; max-width: 420px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); padding: 8px 10px; font-family: inherit; }
 .admin-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
 .admin-info-grid dt { color: var(--text-faint); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 .admin-info-grid dd { margin: 0 0 10px; }

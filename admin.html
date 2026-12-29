@@ -61,8 +61,8 @@
         <div class="admin-layout">
           <nav class="admin-menu cs-nav" aria-label="Admin menu">
             <a href="#users" data-view="users" class="active">User List</a>
-            <a href="#badges-create" data-view="badges-create" class="disabled">Create Badges</a>
-            <a href="#badges-manage" data-view="badges-manage" class="disabled">Add/Revoke Badges</a>
+            <a href="#badges-create" data-view="badges-create">Create Badges</a>
+            <a href="#badges-manage" data-view="badges-manage">Add/Revoke Badges</a>
             <a href="#punishments" data-view="punishments" class="disabled">Active Punishments</a>
           </nav>
 
@@ -88,6 +88,40 @@
                 </div>
                 <div id="admin-user-list"><p class="muted">Loading users...</p></div>
                 <p class="muted small" id="admin-user-count"></p>
+              </section>
+
+
+              <!-- Create badge pane -->
+              <section class="admin-pane" id="pane-badges-create" style="display:none;">
+                <h2>Create Badge</h2>
+                <form id="badge-create-form">
+                  <label for="badge-name">Name *</label>
+                  <input type="text" id="badge-name" maxlength="40" required placeholder="e.g. Early Supporter">
+                  <label for="badge-desc">Description</label>
+                  <input type="text" id="badge-desc" maxlength="200" placeholder="Optional flavour text">
+                  <div class="admin-badge-row">
+                    <div>
+                      <label for="badge-icon">Icon (emoji)</label>
+                      <input type="text" id="badge-icon" maxlength="8" placeholder="e.g. 🏆">
+                    </div>
+                    <div>
+                      <label for="badge-color">Color</label>
+                      <input type="color" id="badge-color" value="#e63946">
+                    </div>
+                    <div class="admin-badge-preview" id="badge-preview"></div>
+                  </div>
+                  <p style="margin-top:12px;"><button type="submit" class="btn btn-primary btn-sm">Create badge</button></p>
+                  <p class="muted small" id="badge-create-msg"></p>
+                </form>
+                <h3 style="margin-top:22px;">Existing badges</h3>
+                <div id="badge-list"><p class="muted">Loading badges...</p></div>
+              </section>
+
+              <!-- Add/revoke badge pane -->
+              <section class="admin-pane" id="pane-badges-manage" style="display:none;">
+                <h2>Add / Revoke Badges</h2>
+                <p class="muted small">Pick a user from the User List first, then award or revoke badges here. Revoking is instant and shows on their profile immediately.</p>
+                <div id="badge-manage-body"><p class="muted">No user selected.</p></div>
               </section>
 
               <!-- Selected-user info pane -->
@@ -139,8 +173,9 @@
     var d = new Date(iso);
     return isNaN(d) ? "-" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
+  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage"];
   function paneShow(id) {
-    ["pane-users", "pane-user-info"].forEach(function (p) {
+    PANE_IDS.forEach(function (p) {
       var el = document.getElementById(p);
       if (el) el.style.display = (p === id) ? "" : "none";
     });
@@ -215,7 +250,7 @@
     });
     html += "</dl>";
     if (u.bio) html += '<p class="muted small">' + esc(u.bio) + "</p>";
-    html += '<p class="muted small" id="admin-user-extra">Loading counts...</p>';
+    html += '<p class="muted small" id="admin-user-extra">Loading counts...</p><div id="admin-user-badges"></div>';
     body.innerHTML = html;
     auth.client().then(function (c) {
       if (!c) return;
@@ -226,7 +261,118 @@
         c.from("games").select("id", { count: "exact", head: true }).eq("owner_id", u.id).eq("status", "published")
           .then(function (r) { return (r && !r.error && typeof r.count === "number") ? r.count : "?"; }).catch(function () { return "?"; })
       ]).then(function (vals) {
+        var bw = document.getElementById("admin-user-badges");
+        if (bw) {
+          bw.innerHTML = "";
+          var mine = (awardedByProfile[u.id] || {});
+          var owned = allBadges.filter(function (b) { return mine[b.id]; });
+          if (owned.length) owned.forEach(function (b) { bw.appendChild(badgeChip(b)); });
+        }
         if (extra) extra.textContent = "Friends: " + vals[0] + " \u00b7 Played: " + vals[1] + " \u00b7 Published games: " + vals[2];
+      });
+    });
+  }
+
+
+  // ---- Badges (create + add/revoke) ----
+  var allBadges = [];
+  var awardedByProfile = {}; // profile_id -> {badge_id: true}
+  function badgeChip(b) {
+    var span = document.createElement("span");
+    span.className = "badge-chip";
+    span.style.borderColor = b.color || "#e63946";
+    span.style.color = b.color || "#e63946";
+    span.title = b.description || b.name;
+    span.textContent = (b.icon ? b.icon + " " : "") + b.name;
+    return span;
+  }
+  function paintBadgePreview() {
+    var pv = document.getElementById("badge-preview");
+    if (!pv) return;
+    var name = (document.getElementById("badge-name").value || "Badge name").trim();
+    var icon = document.getElementById("badge-icon").value.trim();
+    var color = document.getElementById("badge-color").value || "#e63946";
+    pv.innerHTML = "";
+    pv.appendChild(badgeChip({ name: name, icon: icon, color: color }));
+  }
+  function loadBadges() {
+    var list = document.getElementById("badge-list");
+    return auth.client().then(function (c) {
+      if (!c) { if (list) list.innerHTML = '<p class="muted">Accounts not configured.</p>'; return; }
+      return c.from("badges").select("*").order("created_at", { ascending: true }).then(function (r) {
+        allBadges = (r && r.data) || [];
+        // awards for everyone (for manage counts)
+        return c.from("profile_badges").select("profile_id,badge_id").then(function (ar) {
+          awardedByProfile = {};
+          ((ar && ar.data) || []).forEach(function (row) {
+            (awardedByProfile[row.profile_id] = awardedByProfile[row.profile_id] || {})[row.badge_id] = true;
+          });
+          renderBadgeList();
+          renderBadgeManage();
+        });
+      });
+    });
+  }
+  function renderBadgeList() {
+    var list = document.getElementById("badge-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (!allBadges.length) { list.innerHTML = '<p class="muted">No badges yet. Create the first one above.</p>'; return; }
+    allBadges.forEach(function (b) {
+      var row = document.createElement("div");
+      row.className = "admin-badgerow";
+      row.appendChild(badgeChip(b));
+      var desc = document.createElement("span");
+      desc.className = "muted small";
+      desc.textContent = b.description || "";
+      row.appendChild(desc);
+      list.appendChild(row);
+    });
+  }
+  function renderBadgeManage() {
+    var body = document.getElementById("badge-manage-body");
+    if (!body) return;
+    if (!selected) { body.innerHTML = '<p class="muted">Pick a user from the <a href="#users" id="badge-manage-pick">User List</a> first.</p>'; var p = document.getElementById("badge-manage-pick"); if (p) p.addEventListener("click", function (ev) { ev.preventDefault(); paneShow("pane-users"); }); return; }
+    body.innerHTML = "";
+    var u = selected;
+    var head = document.createElement("p");
+    head.innerHTML = "For <strong>" + esc(u.display_name || u.username) + "</strong> (@" + esc(u.username) + "):";
+    body.appendChild(head);
+    if (!allBadges.length) {
+      var hint = document.createElement("p");
+      hint.className = "muted";
+      hint.textContent = "No badges exist yet — create one from the Create Badges menu.";
+      body.appendChild(hint);
+      return;
+    }
+    allBadges.forEach(function (b) {
+      var has = !!(awardedByProfile[u.id] && awardedByProfile[u.id][b.id]);
+      var row = document.createElement("div");
+      row.className = "admin-badgerow";
+      row.appendChild(badgeChip(b));
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = has ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm";
+      btn.textContent = has ? "Revoke" : "Award";
+      btn.addEventListener("click", function () { toggleBadge(u, b, has); });
+      row.appendChild(btn);
+      var st = document.createElement("span");
+      st.className = "muted small";
+      st.textContent = has ? "Awarded" : "Not awarded";
+      row.appendChild(st);
+      body.appendChild(row);
+    });
+  }
+  function toggleBadge(u, b, has) {
+    auth.client().then(function (c) {
+      if (!c) return;
+      var rpc = has ? "revoke_badge" : "award_badge";
+      c.rpc(rpc, { p_profile_id: u.id, p_badge_id: b.id }).then(function (r) {
+        if (r.error) { alert("Badge " + (has ? "revoke" : "award") + " failed: " + r.error.message); return; }
+        (awardedByProfile[u.id] = awardedByProfile[u.id] || {})[b.id] = !has;
+        if (has) delete awardedByProfile[u.id][b.id];
+        renderBadgeManage();
+        renderUserInfo(u);
       });
     });
   }
@@ -243,10 +389,51 @@
     }
     show(main);
 
+    // Badge create form + live preview.
+    ["badge-name", "badge-icon", "badge-color"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("input", paintBadgePreview);
+    });
+    paintBadgePreview();
+    var form = document.getElementById("badge-create-form");
+    if (form) form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var msg = document.getElementById("badge-create-msg");
+      var name = document.getElementById("badge-name").value.trim();
+      var desc = document.getElementById("badge-desc").value.trim();
+      var icon = document.getElementById("badge-icon").value.trim();
+      var color = document.getElementById("badge-color").value;
+      if (!name) { if (msg) msg.textContent = "Give the badge a name first."; return; }
+      auth.client().then(function (c) {
+        if (!c) return;
+        c.rpc("create_badge", { p_name: name, p_description: desc, p_icon: icon, p_color: color }).then(function (r) {
+          if (r.error) { if (msg) msg.textContent = "Couldn't create: " + r.error.message; return; }
+          if (msg) msg.textContent = "Badge created: " + name;
+          form.reset();
+          document.getElementById("badge-color").value = "#e63946";
+          paintBadgePreview();
+          loadBadges();
+        });
+      });
+    });
     var search = document.getElementById("admin-user-search");
     if (search) search.addEventListener("input", function () { renderUserList(search.value); });
     var back = document.getElementById("admin-back-btn");
     if (back) back.addEventListener("click", function () { paneShow("pane-users"); });
+    // Admin menu: switch panes; badges panes need a selected user first.
+    document.querySelectorAll(".admin-menu a[data-view]").forEach(function (a) {
+      if (a.classList.contains("disabled")) return;
+      a.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var view = a.getAttribute("data-view");
+        document.querySelectorAll(".admin-menu a[data-view]").forEach(function (x) {
+          x.classList.toggle("active", x === a);
+        });
+        if (view === "users") paneShow("pane-users");
+        else if (view === "badges-create") { loadBadges(); paneShow("pane-badges-create"); }
+        else if (view === "badges-manage") { renderBadgeManage(); paneShow("pane-badges-manage"); }
+      });
+    });
 
     auth.client().then(function (c) {
       if (!c) {
@@ -263,6 +450,7 @@
           }
           allUsers = r.data || [];
           renderUserList("");
+          loadBadges();
         })
         .catch(function () {
           document.getElementById("admin-user-list").innerHTML = '<p class="muted">Could not load users.</p>';

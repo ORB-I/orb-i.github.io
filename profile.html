@@ -86,7 +86,7 @@
           </div>
           <div class="dash-empty" id="prof-badges-empty">
             <div class="dash-empty-icon">&#127941;</div>
-            <p>No badges yet. Badges will arrive with the admin system.</p>
+            <p>No badges yet. Badges are awarded by Crumblt admins.</p>
           </div>
           <div id="prof-badges-grid" style="display:none;"></div>
         </section>
@@ -164,9 +164,8 @@
     }
     document.getElementById("prof-stat-joined").textContent = fmtDate(profile.created_at);
     if (profile.bio) document.getElementById("prof-bio").textContent = profile.bio;
-    // Badges: none rendered yet (admin system later) - row stays hidden.
-    var badges = document.getElementById("prof-badges");
-    badges.style.display = "none";
+    // Badges: painted from profile_badges + badges below (loadStats).
+    paintProfileBadges(client, profile);
   }
 
   function paintActions(client, st, profile) {
@@ -189,6 +188,35 @@
         });
     };
     loadStats(client, viewer.id, profile);
+  }
+
+
+  function paintProfileBadges(client, profile) {
+    if (!client || !profile || !profile.id) return;
+    var row = document.getElementById("prof-badges");
+    var grid = document.getElementById("prof-badges-grid");
+    var empty = document.getElementById("prof-badges-empty");
+    client.from("profile_badges").select("badge_id,awarded_at,badges(name,description,icon,color)")
+      .eq("profile_id", profile.id).order("awarded_at", { ascending: true })
+      .then(function (r) {
+        if (r.error) return; // table may not exist yet on older deploys
+        var rows = (r.data || []).filter(function (x) { return x.badges; });
+        if (!rows.length) return; // honest empty state stands
+        if (row) { row.style.display = ""; row.innerHTML = ""; }
+        if (grid) { grid.style.display = ""; grid.innerHTML = ""; }
+        if (empty) empty.style.display = "none";
+        rows.forEach(function (x) {
+          var b = x.badges;
+          var chip = document.createElement("span");
+          chip.className = "badge-chip";
+          chip.style.borderColor = b.color || "#e63946";
+          chip.style.color = b.color || "#e63946";
+          chip.title = b.description || b.name;
+          chip.textContent = (b.icon ? b.icon + " " : "") + b.name;
+          if (row) row.appendChild(chip);
+          if (grid) grid.appendChild(chip.cloneNode(true));
+        });
+      }).catch(function () {});
   }
 
   function loadStats(client, viewerId, profile) {
