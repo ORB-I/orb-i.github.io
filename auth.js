@@ -255,7 +255,7 @@
     bar.innerHTML =
       '<div class="cs-chip" id="cs-chip" style="display:none;">' +
         '<a class="cs-avatar" id="cs-avatar" href="/dashboard.html" title="Dashboard">C</a>' +
-        '<span class="cs-who"><a id="cs-name" href="/dashboard.html">Player</a><small id="cs-handle">@player</small></span>' +
+        '<a class="cs-who" id="cs-who" href="/dashboard.html" title="Dashboard"><span id="cs-name">Player</span><small id="cs-handle">@player</small></a>' +
       '</div>' +
       '<nav class="cs-nav" aria-label="Site">' +
         '<a href="/" data-page="index.html">Home</a>' +
@@ -338,6 +338,12 @@
         av.textContent = (name || "C").charAt(0).toUpperCase();
       }
       if (prof && p.username) { prof.href = "/profile.html?u=" + encodeURIComponent(p.username); prof.style.display = ""; }
+      if (p.username) {
+        var pub = "/profile.html?u=" + encodeURIComponent(p.username);
+        var who = document.getElementById("cs-who");
+        if (av) { av.href = pub; av.title = "Public profile"; }
+        if (who) { who.href = pub; who.title = "Public profile"; }
+      }
       if (adminLink && (p.role === "owner" || p.role === "admin")) adminLink.style.display = "";
     });
   }

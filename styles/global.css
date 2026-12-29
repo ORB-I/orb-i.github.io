@@ -356,8 +356,10 @@ body.has-side .container { padding-left: 28px; padding-right: 28px; }
 .cs-chip { display: flex; align-items: center; gap: 12px; padding: 2px 6px 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
 .cs-avatar { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--red); background: var(--panel); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--red); overflow: hidden; text-decoration: none; }
 .cs-avatar:hover { text-decoration: none; }
-.cs-who { display: flex; flex-direction: column; min-width: 0; }
-.cs-who a { color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-who { display: flex; flex-direction: column; min-width: 0; text-decoration: none; }
+.cs-who:hover { text-decoration: none; }
+.cs-who #cs-name { color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-who:hover #cs-name { color: var(--red); }
 .cs-who small { color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-nav { display: flex; flex-direction: column; gap: 2px; }
 .cs-nav a, #cs-logout, #cs-panic { display: block; width: 100%; padding: 9px 12px; border-radius: 2px; color: var(--text-dim); font-size: 14px; font-weight: 600; text-align: left; background: none; border: none; cursor: pointer; font-family: inherit; text-decoration: none; }
