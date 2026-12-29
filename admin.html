@@ -64,6 +64,7 @@
             <a href="#badges-create" data-view="badges-create">Create Badges</a>
             <a href="#badges-manage" data-view="badges-manage">Add/Revoke Badges</a>
             <a href="#punishments" data-view="punishments">Active Punishments</a>
+            <a href="#termination-requests" data-view="termination-requests" id="menu-term-requests" style="display:none;">Termination Requests</a>
           </nav>
 
           <div class="admin-content">
@@ -87,6 +88,9 @@
                 <p class="muted small" id="admin-punish-hint">Pick a user from the list first.</p>
                 <p class="muted small" id="admin-punish-msg"></p>
                 <button type="button" class="btn btn-ghost btn-sm" id="admin-lift-btn" style="display:none;">Lift punishment</button>
+                <button type="button" class="btn btn-danger btn-sm" id="admin-terminate-btn" style="display:none;">Terminate account</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="admin-request-term-btn" style="display:none;">Request termination</button>
+                <p class="muted small" id="admin-term-hint"></p>
               </aside>
 
               <!-- User list pane -->
@@ -141,6 +145,14 @@
                 <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-punish-refresh">Refresh list</button></p>
               </section>
 
+              <!-- Termination requests pane (owner only) -->
+              <section class="admin-pane" id="pane-termination-requests" style="display:none;">
+                <h2>Termination Requests</h2>
+                <p class="muted small">Moderators and admins can request an account be terminated. Approving permanently bans the account and removes it from the public user list &mdash; this cannot be undone.</p>
+                <div id="admin-termreq-list"><p class="muted">Loading requests...</p></div>
+                <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-termreq-refresh">Refresh</button></p>
+              </section>
+
               <!-- Selected-user info pane -->
               <section class="admin-pane" id="pane-user-info" style="display:none;">
                 <h2>User info</h2>
@@ -190,7 +202,7 @@
     var d = new Date(iso);
     return isNaN(d) ? "-" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
-  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage", "pane-punishments"];
+  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage", "pane-punishments", "pane-termination-requests"];
   function paneShow(id) {
     PANE_IDS.forEach(function (p) {
       var el = document.getElementById(p);
@@ -222,7 +234,7 @@
       var handle = "@" + (u.username || "");
       var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : u.role === "moderator" ? " moderator" : "") + '">' + esc(u.role || "user") + '</span>';
       var pBmp = punishByProfile[u.id];
-      var pBadge = pBmp ? '<span class="badge-chip punishment-chip ' + (pBmp.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (pBmp.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span>' : "";
+      var pBadge = u.terminated_at ? '<span class="badge-chip punishment-chip is-ban">TERMINATED</span>' : pBmp ? '<span class="badge-chip punishment-chip ' + (pBmp.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (pBmp.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span>' : "";
       btn.innerHTML =
         '<span class="admin-avatar"></span>' +
         '<span class="who"><strong>' + esc(name) + '</strong><small>' + esc(handle) + '</small></span>' +
@@ -261,6 +273,7 @@
     if (!body) return;
     var rows = [
       ["Role", u.role || "user"],
+      ...(u.terminated_at ? [["Status", "TERMINATED " + fmtDate(u.terminated_at)]] : []),
       ["Joined", fmtDate(u.created_at)],
       ["Email verified", u.email_verified ? "Yes" : "No"]
     ];
@@ -457,6 +470,17 @@
       else hint.textContent = "No active punishment for this user.";
     }
     if (banBtn && selected && selected.role !== "owner") banBtn.textContent = cur && cur.kind === "ban" ? "Ban (active)" : "Ban";
+    var termBtn = document.getElementById("admin-terminate-btn");
+    var reqBtn = document.getElementById("admin-request-term-btn");
+    var termHint = document.getElementById("admin-term-hint");
+    var isOwnerNow2 = !!window.__adminIsOwner;
+    var myRank2 = window.__adminRank || 0;
+    var tRank = selected ? rankOf(selected.role || "user") : 999;
+    var canTerm = !!selected && isOwnerNow2 && tRank < 100 && !selected.terminated_at;
+    var canReq = !!selected && !isOwnerNow2 && myRank2 >= 50 && myRank2 > tRank && !selected.terminated_at;
+    if (termBtn) termBtn.style.display = canTerm ? "" : "none";
+    if (reqBtn) reqBtn.style.display = canReq ? "" : "none";
+    if (termHint) termHint.textContent = selected && selected.terminated_at ? "This account has been terminated." : canTerm ? "Terminate permanently bans this account and removes it from the public user list. Cannot be undone." : canReq ? "Ask the owner to terminate this account permanently." : "";
   }
   function indexPunishments(rows) {
     activePunishments = rows || [];
@@ -547,11 +571,107 @@
     });
   }
 
+
+  // ---- Termination (owner) + termination requests (mod/admin) ----
+  function reasonFor(action) {
+    var el = document.getElementById("admin-punish-reason");
+    return el ? el.value.trim() : "";
+  }
+  function terminateSelected() {
+    if (!selected) return;
+    var reason = reasonFor("terminate");
+    var msg = "TERMINATE @" + (selected.username || "") + " permanently?\n\nThis permanently bans the account and removes it from the public user list. This cannot be undone." + (reason ? "\nReason: " + reason : "");
+    if (!window.confirm(msg)) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("terminate_account", { p_profile_id: selected.id, p_reason: reason }).then(function (r) {
+        var note = document.getElementById("admin-punish-msg");
+        if (r.error) { alert("Terminate failed: " + r.error.message); return; }
+        if (note) note.textContent = "@" + (selected.username || "") + " terminated.";
+        selected.terminated_at = new Date().toISOString();
+        return loadPunishments().then(function () { renderUserList(document.getElementById("admin-user-search").value); if (selected) renderUserInfo(selected); syncQuickActions(); });
+      }).catch(function () { alert("Terminate failed."); });
+    });
+  }
+  function requestTermination() {
+    if (!selected) return;
+    var reason = reasonFor("request");
+    var msg = "Request termination of @" + (selected.username || "") + "?\n\nThe owner will review. This does not ban them by itself." + (reason ? "\nReason: " + reason : "");
+    if (!window.confirm(msg)) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("submit_termination_request", { p_profile_id: selected.id, p_reason: reason }).then(function (r) {
+        var note = document.getElementById("admin-punish-msg");
+        if (r.error) { alert("Request failed: " + r.error.message); return; }
+        if (note) note.textContent = "Termination requested for @" + (selected.username || "") + ".";
+      }).catch(function () { alert("Request failed."); });
+    });
+  }
+  function loadTerminationRequests() {
+    var list = document.getElementById("admin-termreq-list");
+    if (!list) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("termination_requests").then(function (r) {
+        if (r.error) { list.innerHTML = '<p class="muted">Could not load requests: ' + esc(r.error.message) + '</p>'; return; }
+        var rows = r.data || [];
+        list.innerHTML = "";
+        if (!rows.length) { list.innerHTML = '<p class="muted">No pending termination requests.</p>'; return; }
+        rows.forEach(function (row) {
+          var div = document.createElement("div");
+          div.className = "admin-badgerow";
+          var chip = document.createElement("span");
+          chip.className = "badge-chip punishment-chip is-ban";
+          chip.textContent = "TERMINATE @" + (row.target_username || "");
+          div.appendChild(chip);
+          var meta = document.createElement("span");
+          meta.className = "muted small";
+          meta.textContent = (row.target_display_name || "") + " requested by @" + (row.requester_username || "") + " (" + fmtWhen(row.created_at) + ")" + (row.reason ? " - " + row.reason : "");
+          div.appendChild(meta);
+          var approve = document.createElement("button");
+          approve.type = "button"; approve.className = "btn btn-danger btn-sm"; approve.textContent = "Terminate";
+          approve.addEventListener("click", function () { resolveTermRequest(row.id, true, row.target_username); });
+          div.appendChild(approve);
+          var reject = document.createElement("button");
+          reject.type = "button"; reject.className = "btn btn-ghost btn-sm"; reject.textContent = "Reject";
+          reject.addEventListener("click", function () { resolveTermRequest(row.id, false, row.target_username); });
+          div.appendChild(reject);
+          var view = document.createElement("button");
+          view.type = "button"; view.className = "btn btn-ghost btn-sm"; view.textContent = "View user";
+          view.addEventListener("click", function () {
+            var u = allUsers.filter(function (x) { return x.id === row.target_id; })[0];
+            if (u) selectUser(u);
+            else if (row.target_username) location.href = "/profile.html?u=" + encodeURIComponent(row.target_username);
+          });
+          div.appendChild(view);
+          list.appendChild(div);
+        });
+      }).catch(function () { list.innerHTML = '<p class="muted">Could not load requests.</p>'; });
+    });
+  }
+  function resolveTermRequest(id, approve, uname) {
+    var verb = approve ? "Terminate" : "Reject the request for @" + (uname || "");
+    if (!window.confirm((approve ? "Terminate @" + (uname || "") + " permanently? This cannot be undone." : verb + "?"))) return;
+    auth.client().then(function (c) {
+      if (!c) return;
+      c.rpc("resolve_termination_request", { p_request_id: id, p_approve: approve }).then(function (r) {
+        if (r.error) { alert("Failed: " + r.error.message); return; }
+        return loadTerminationRequests().then(function () {
+          return loadPunishments().then(function () { renderUserList(document.getElementById("admin-user-search").value); });
+        });
+      }).catch(function () { alert("Failed."); });
+    });
+  }
+
   auth.state().then(function (st) {
     if (!st.user) { show(signedout); return; }
     var role = (st.profile && st.profile.role) || "user";
     if (role !== "owner" && role !== "admin" && role !== "moderator") { show(denied); return; }
     var isMod = role === "moderator";
+    var isOwnerNow = role === "owner";
+    window.__adminIsOwner = isOwnerNow;
+    var termReqMenu = document.getElementById("menu-term-requests");
+    if (termReqMenu && isOwnerNow) termReqMenu.style.display = "";
     var myRank = role === "owner" ? 100 : role === "admin" ? 80 : isMod ? 50 : 0;
     window.__adminRole = role;
     window.__adminIsMod = isMod;
@@ -575,6 +695,12 @@
     var liftBtn = document.getElementById("admin-lift-btn");
     if (banBtn) banBtn.addEventListener("click", function () { applyPunishment("ban"); });
     if (susBtn) susBtn.addEventListener("click", function () { applyPunishment("suspend"); });
+    var termBtn2 = document.getElementById("admin-terminate-btn");
+    if (termBtn2) termBtn2.addEventListener("click", terminateSelected);
+    var reqBtn2 = document.getElementById("admin-request-term-btn");
+    if (reqBtn2) reqBtn2.addEventListener("click", requestTermination);
+    var termReqRefresh = document.getElementById("admin-termreq-refresh");
+    if (termReqRefresh) termReqRefresh.addEventListener("click", loadTerminationRequests);
     if (liftBtn) liftBtn.addEventListener("click", function () {
       var cur = selected ? punishByProfile[selected.id] : null;
       if (cur) liftPunishment(cur.id, cur.username);
@@ -627,6 +753,7 @@
         else if (view === "badges-create") { loadBadges(); paneShow("pane-badges-create"); }
         else if (view === "badges-manage") { renderBadgeManage(); paneShow("pane-badges-manage"); }
         else if (view === "punishments") { loadPunishments(); paneShow("pane-punishments"); }
+        else if (view === "termination-requests") { loadTerminationRequests(); paneShow("pane-termination-requests"); }
       });
     });
 
