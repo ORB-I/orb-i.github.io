@@ -65,6 +65,15 @@
             <input class="auth-field" id="su-username" autocomplete="username" placeholder="3-24 chars: letters, numbers, _ . -" maxlength="24">
             <label for="su-email">Email <span class="muted">(optional if you give a username)</span></label>
             <input class="auth-field" id="su-email" type="email" autocomplete="email" placeholder="you@example.com">
+            <label for="su-age">Age range <span class="muted">(Crumblt is 13+)</span></label>
+            <select class="auth-field" id="su-age" required>
+              <option value="" disabled selected>Choose your age range</option>
+              <option value="13-17">13-17</option>
+              <option value="18-24">18-24</option>
+              <option value="25-34">25-34</option>
+              <option value="35-44">35-44</option>
+              <option value="45+">45+</option>
+            </select>
             <label for="su-password">Password</label>
             <input class="auth-field" id="su-password" type="password" required autocomplete="new-password">
             <div class="auth-row">
@@ -198,6 +207,8 @@
     var username = auth.normalizeUsername(document.getElementById("su-username").value);
     var email = document.getElementById("su-email").value.trim().toLowerCase();
     var password = document.getElementById("su-password").value;
+    var ageRange = document.getElementById("su-age").value;
+    if (!ageRange) return saySu("Pick your age range - Crumblt is for ages 13 and up.");
     if (!username && !email) return saySu("Give a username, an email, or both.");
     if (username && !auth.isUsernameIdentifier(username)) return saySu("Username must be 3-24 chars (letters, numbers, _ . -).");
     if (password.length < 6) return saySu("Password must be at least 6 characters.");
@@ -208,7 +219,7 @@
       return c.auth.signUp({
         email: loginEmail,
         password: password,
-        options: { data: { username: username || null, contact_email: contactEmail, signup_kind: (!!username && !!email) ? "both" : (username ? "username" : "email") } }
+        options: { data: { username: username || null, contact_email: contactEmail, age_range: ageRange, signup_kind: (!!username && !!email) ? "both" : (username ? "username" : "email") } }
       }).then(function (r) {
         if (r.error) return saySu(/already|registered|exists/i.test(r.error.message) ? "That email or username is already taken - try logging in instead." : r.error.message);
         if (username && !email) {

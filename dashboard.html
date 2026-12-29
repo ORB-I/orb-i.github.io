@@ -55,6 +55,7 @@
                 <span class="v1badge v1badge-coin" id="dash-crumb-badge" style="display:none;">&#9679; 0 Crumbs</span>
                 <span class="v1badge v1badge-join" id="dash-joined-badge">Joined -</span>
                 <span class="v1badge v1badge-verified" id="dash-verified-badge" style="display:none;">Email verified</span>
+                <span class="v1badge" id="dash-age-badge" style="display:none;"></span>
                 <span id="dash-badge-chips"></span>
               </div>
               <p class="muted small" id="dash-bio-line"></p>
@@ -224,6 +225,8 @@
     var rmBtn = document.getElementById("avatar-remove-btn");
     if (rmBtn) rmBtn.style.display = profile.avatar_url ? "" : "none";
     document.getElementById("dash-joined-badge").textContent = "Joined " + fmtDate(profile.created_at || st.user.created_at);
+    var ageBadge = document.getElementById("dash-age-badge");
+    if (profile.age_range && ageBadge) { ageBadge.textContent = "Age " + profile.age_range; ageBadge.style.display = ""; }
     paintOwnBadges(profile);
     if (profile.bio) document.getElementById("dash-bio-line").textContent = profile.bio;
     var vp = document.getElementById("dash-view-profile");
