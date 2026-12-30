@@ -54,12 +54,17 @@
            action must be enforced server-side (is_admin_or_owner()),
            not just hidden in the UI. -->
       <div id="admin-main" style="display:none;">
-        <p class="eyebrow" id="admin-eyebrow">Crumblt owner</p>
-        <h1 style="margin:4px 0 8px;">Admin</h1>
-        <p class="muted">Signed in as <strong id="admin-who">owner</strong>.</p>
+        <div class="admin-head">
+          <div>
+            <p class="eyebrow" id="admin-eyebrow">Crumblt owner</p>
+            <h1>Admin</h1>
+          </div>
+          <p class="admin-who"><span class="admin-who-dot" aria-hidden="true"></span>Signed in as <strong id="admin-who">owner</strong></p>
+        </div>
 
         <div class="admin-layout">
           <nav class="admin-menu cs-nav" aria-label="Admin menu">
+            <span class="admin-menu-label">Staff tools</span>
             <a href="#users" data-view="users" class="active">User List</a>
             <a href="#badges-create" data-view="badges-create">Create Badges</a>
             <a href="#badges-manage" data-view="badges-manage">Add/Revoke Badges</a>
@@ -73,26 +78,6 @@
               <h2 id="admin-selected-name">Selected User</h2>
               <p class="muted small" id="admin-selected-handle"></p>
             </div>
-
-            <div class="admin-cols" id="admin-cols">
-              <aside class="admin-quick" id="admin-quick">
-                <h3>Quick Actions</h3>
-                <button type="button" class="btn btn-danger" id="admin-ban-btn" disabled>Ban</button>
-                <label for="admin-suspend-hours">Suspend for</label>
-                <div class="admin-suspend-row">
-                  <input type="number" id="admin-suspend-hours" min="1" max="8760" value="24" aria-label="Suspend duration in hours">
-                  <span class="muted small">hours</span>
-                </div>
-                <button type="button" class="btn btn-ghost" id="admin-suspend-btn" disabled>Suspend</button>
-                <label for="admin-punish-reason">Reason</label>
-                <input type="text" id="admin-punish-reason" maxlength="300" placeholder="Optional reason" aria-label="Punishment reason">
-                <p class="muted small" id="admin-punish-hint">Pick a user from the list first.</p>
-                <p class="muted small" id="admin-punish-msg"></p>
-                <button type="button" class="btn btn-ghost btn-sm" id="admin-lift-btn" style="display:none;">Lift punishment</button>
-                <button type="button" class="btn btn-danger btn-sm" id="admin-terminate-btn" style="display:none;">Terminate account</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="admin-request-term-btn" style="display:none;">Request termination</button>
-                <p class="muted small" id="admin-term-hint"></p>
-              </aside>
 
               <!-- User list pane -->
               <section class="admin-pane" id="pane-users">
@@ -157,7 +142,27 @@
               <!-- Selected-user info pane -->
               <section class="admin-pane" id="pane-user-info" style="display:none;">
                 <h2>User info</h2>
-                <div id="admin-user-info-body"><p class="muted">Pick a user from the list.</p></div>
+                <div class="admin-detail-grid" id="admin-cols">
+                  <div id="admin-user-info-body"><p class="muted">Pick a user from the list.</p></div>
+                  <aside class="admin-quick" id="admin-quick">
+                    <h3>Quick Actions</h3>
+                    <button type="button" class="btn btn-danger" id="admin-ban-btn" disabled>Ban</button>
+                    <label for="admin-suspend-hours">Suspend for</label>
+                    <div class="admin-suspend-row">
+                      <input type="number" id="admin-suspend-hours" min="1" max="8760" value="24" aria-label="Suspend duration in hours">
+                      <span class="muted small">hours</span>
+                    </div>
+                    <button type="button" class="btn btn-ghost" id="admin-suspend-btn" disabled>Suspend</button>
+                    <label for="admin-punish-reason">Reason</label>
+                    <input type="text" id="admin-punish-reason" maxlength="300" placeholder="Optional reason" aria-label="Punishment reason">
+                    <p class="muted small" id="admin-punish-hint">Pick a user from the list first.</p>
+                    <p class="muted small" id="admin-punish-msg"></p>
+                    <button type="button" class="btn btn-ghost btn-sm" id="admin-lift-btn" style="display:none;">Lift punishment</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="admin-terminate-btn" style="display:none;">Terminate account</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="admin-request-term-btn" style="display:none;">Request termination</button>
+                    <p class="muted small" id="admin-term-hint"></p>
+                  </aside>
+                </div>
                 <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-back-btn">&larr; Back to user list</button></p>
               </section>
 
@@ -171,7 +176,6 @@
                 <div id="admin-servers-list"></div>
                 <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-servers-refresh">Refresh servers</button></p>
               </section>
-            </div>
           </div>
         </div>
       </div>
