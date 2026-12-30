@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin - Crumblt</title>
-  <meta name="description" content="Crumblt administration. Owner accounts only.">
+  <meta name="description" content="Crumblt staff administration for testers, moderators, admins, and the owner.">
   <link rel="stylesheet" href="/styles/global.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e63946'/%3E%3C/svg%3E">
 </head>
@@ -33,7 +33,7 @@
       <div id="admin-signedout" style="display:none;">
         <div class="card" style="max-width:520px;margin:24px auto;text-align:center;">
           <h3>Log in to continue</h3>
-          <p class="muted">The admin page is restricted to the Crumblt owner account.</p>
+          <p class="muted">The admin page is restricted to Crumblt staff accounts.</p>
           <p style="margin-top:16px;"><a class="btn btn-primary" href="/login.html">Log in</a></p>
         </div>
       </div>
@@ -42,7 +42,7 @@
       <div id="admin-denied" style="display:none;">
         <div class="card" style="max-width:520px;margin:24px auto;text-align:center;">
           <h3>Access denied</h3>
-          <p class="muted">This page is for the owner, admins, and moderators. Nothing to see here!</p>
+          <p class="muted">This page is for testers, moderators, admins, and the owner. Nothing to see here!</p>
           <p style="margin-top:16px;"><a class="btn btn-ghost" href="/dashboard.html">Back to dashboard</a></p>
         </div>
       </div>
@@ -65,6 +65,7 @@
             <a href="#badges-manage" data-view="badges-manage">Add/Revoke Badges</a>
             <a href="#punishments" data-view="punishments">Active Punishments</a>
             <a href="#termination-requests" data-view="termination-requests" id="menu-term-requests" style="display:none;">Termination Requests</a>
+            <a href="#servers" data-view="servers" id="menu-servers">Servers</a>
           </nav>
 
           <div class="admin-content">
@@ -73,8 +74,8 @@
               <p class="muted small" id="admin-selected-handle"></p>
             </div>
 
-            <div class="admin-cols">
-              <aside class="admin-quick">
+            <div class="admin-cols" id="admin-cols">
+              <aside class="admin-quick" id="admin-quick">
                 <h3>Quick Actions</h3>
                 <button type="button" class="btn btn-danger" id="admin-ban-btn" disabled>Ban</button>
                 <label for="admin-suspend-hours">Suspend for</label>
@@ -159,6 +160,17 @@
                 <div id="admin-user-info-body"><p class="muted">Pick a user from the list.</p></div>
                 <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-back-btn">&larr; Back to user list</button></p>
               </section>
+
+              <!-- Room servers pane (testers + staff): internal room state
+                   from the supervisor, manual Stop. Delete is shown only to
+                   an owner-tier supervisor token (host-local allowlist). -->
+              <section class="admin-pane" id="pane-servers" style="display:none;">
+                <h2>Room Servers</h2>
+                <p class="muted small">Internal room state reported by the Crumblt supervisor. Stopping a server shuts the room process down &mdash; the room itself is kept and its files are not deleted. Deleting rooms is limited to the room owner and the owner account.</p>
+                <p class="muted small" id="admin-servers-status">Connecting to the supervisor...</p>
+                <div id="admin-servers-list"></div>
+                <p style="margin-top:14px;"><button type="button" class="btn btn-ghost btn-sm" id="admin-servers-refresh">Refresh servers</button></p>
+              </section>
             </div>
           </div>
         </div>
@@ -202,7 +214,7 @@
     var d = new Date(iso);
     return isNaN(d) ? "-" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
-  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage", "pane-punishments", "pane-termination-requests"];
+  var PANE_IDS = ["pane-users", "pane-user-info", "pane-badges-create", "pane-badges-manage", "pane-punishments", "pane-termination-requests", "pane-servers"];
   function paneShow(id) {
     PANE_IDS.forEach(function (p) {
       var el = document.getElementById(p);
@@ -232,7 +244,7 @@
       btn.className = "admin-userrow" + (selected && selected.id === u.id ? " selected" : "");
       var name = u.display_name || u.username || "User";
       var handle = "@" + (u.username || "");
-      var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : u.role === "moderator" ? " moderator" : "") + '">' + esc(u.role || "user") + '</span>';
+      var roleBadge = '<span class="admin-rolebadge' + (u.role === "owner" ? " owner" : u.role === "moderator" ? " moderator" : u.role === "tester" ? " tester" : "") + '">' + esc(u.role || "user") + '</span>';
       var pBmp = punishByProfile[u.id];
       var pBadge = u.terminated_at ? '<span class="badge-chip punishment-chip is-ban">TERMINATED</span>' : pBmp ? '<span class="badge-chip punishment-chip ' + (pBmp.kind === "ban" ? "is-ban" : "is-suspend") + '">' + (pBmp.kind === "ban" ? "BANNED" : "SUSPENDED") + '</span>' : "";
       btn.innerHTML =
@@ -283,9 +295,9 @@
     });
     html += "</dl>";
     if (u.bio) html += '<p class="muted small">' + esc(u.bio) + "</p>";
-    if (!window.__adminIsMod && (u.role || "user") !== "owner") {
+    if (!window.__adminIsMod && !window.__adminIsTester && (u.role || "user") !== "owner") {
       html += '<p class="small" style="margin-top:10px;">Set role: '
-        + '<select id="admin-set-role"><option value="">unchanged</option><option value="user">user</option><option value="moderator">moderator</option><option value="admin">admin</option></select> '
+        + '<select id="admin-set-role"><option value="">unchanged</option><option value="user">user</option><option value="tester">tester</option><option value="moderator">moderator</option><option value="admin">admin</option></select> '
         + '<button type="button" class="btn btn-ghost btn-sm" id="admin-set-role-btn">Apply</button></p><p class="muted small" id="admin-set-role-msg"></p>';
     }
     html += '<p class="muted small" id="admin-user-extra">Loading counts...</p><div id="admin-user-punishment"></div><div id="admin-user-badges"></div>';
@@ -450,11 +462,12 @@
     return isNaN(d) ? "permanent" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
   function syncQuickActions() {
+    if (window.__adminIsTester) return;
     var banBtn = document.getElementById("admin-ban-btn");
     var susBtn = document.getElementById("admin-suspend-btn");
     var liftBtn = document.getElementById("admin-lift-btn");
     var hint = document.getElementById("admin-punish-hint");
-    function rankOf(r) { return r === "owner" ? 100 : r === "admin" ? 80 : r === "moderator" ? 50 : 0; }
+    function rankOf(r) { return r === "owner" ? 100 : r === "admin" ? 80 : r === "moderator" ? 50 : r === "tester" ? 30 : 0; }
     var myRank = window.__adminRank || 0;
     var canPunish = !!selected && rankOf(selected.role || "user") < myRank;
     if (banBtn) { banBtn.disabled = !canPunish || window.__adminIsMod; banBtn.title = window.__adminIsMod ? "Moderators cannot ban" : ""; }
@@ -663,18 +676,221 @@
     });
   }
 
+  // ---- Servers (supervisor room control: testers + staff) ----
+  // The browser never stores a supervisor bearer: the Supabase access token
+  // is exchanged in memory via POST /api/v1/auth/account and the returned
+  // bearer lives only in this closure for the life of the page.
+  var supToken = null;
+  var supTier = "user";
+  var serversLoading = false;
+  function supUrl() {
+    return String(window.CRUMBLT_SUPERVISOR_URL || "").replace(/\/+$/, "");
+  }
+  function supRequest(method, path, body, skipAuth) {
+    var base = supUrl();
+    if (!base) return Promise.reject(new Error("Supervisor URL is not configured (CRUMBLT_SUPERVISOR_URL)."));
+    var headers = { "Accept": "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (!skipAuth && supToken) headers["Authorization"] = "Bearer " + supToken;
+    return fetch(base + path, {
+      method: method,
+      headers: headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    }).catch(function () {
+      throw new Error("Could not reach the supervisor at " + base + ".");
+    }).then(function (resp) {
+      return resp.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!resp.ok) {
+          var msg = (data && (data.error || data.message)) || ("HTTP " + resp.status);
+          var err = new Error(typeof msg === "string" ? msg : ("HTTP " + resp.status));
+          err.status = resp.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function supMintToken(force) {
+    if (supToken && !force) return Promise.resolve(supToken);
+    return auth.client().then(function (c) {
+      if (!c) throw new Error("Accounts are not configured.");
+      return c.auth.getSession();
+    }).then(function (r) {
+      var sess = r && r.data && r.data.session;
+      if (!sess || !sess.access_token) throw new Error("Your session expired. Log in again to use the supervisor.");
+      return supRequest("POST", "/api/v1/auth/account", { access_token: sess.access_token }, true);
+    }).then(function (data) {
+      if (!data || !data.access_token) throw new Error("Supervisor did not return a token.");
+      supToken = data.access_token;
+      supTier = data.tier || "user";
+      return supToken;
+    });
+  }
+  function supApi(method, path, body) {
+    function attempt(retried) {
+      return supMintToken(false).then(function () {
+        return supRequest(method, path, body);
+      }).catch(function (err) {
+        if (err && err.status === 401 && !retried) { supToken = null; supTier = "user"; return attempt(true); }
+        throw err;
+      });
+    }
+    return attempt(false);
+  }
+  function serverVal(v, suffix) {
+    return (v === undefined || v === null || v === "") ? "-" : String(v) + (suffix || "");
+  }
+  function loadServers() {
+    var status = document.getElementById("admin-servers-status");
+    var list = document.getElementById("admin-servers-list");
+    if (!list || serversLoading) return;
+    serversLoading = true;
+    if (status) status.textContent = "Connecting to the supervisor...";
+    supApi("GET", "/api/v1/rooms").then(function (rooms) {
+      var rows = Array.isArray(rooms) ? rooms : [];
+      renderServers(rows);
+      if (status) {
+        var msg = "Supervisor connected (tier: " + supTier + ") \u00b7 " + rows.length + " room(s).";
+        if (supTier !== "tester" && supTier !== "owner") {
+          msg += " Internal room state and server stop need tester access: apply web/supabase/tester_patch.sql and run an updated supervisor.";
+        }
+        status.textContent = msg;
+      }
+    }).catch(function (err) {
+      if (list) list.innerHTML = '<p class="muted">' + esc((err && err.message) || "Could not load rooms.") + "</p>";
+      if (status) status.textContent = "Supervisor unavailable: " + ((err && err.message) || "request failed");
+    }).then(function () { serversLoading = false; });
+  }
+  function renderServers(rooms) {
+    var list = document.getElementById("admin-servers-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (!rooms.length) { list.innerHTML = '<p class="muted">No rooms on this supervisor yet.</p>'; return; }
+    var canDelete = supTier === "owner";
+    rooms.slice().sort(function (a, b) {
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    }).forEach(function (room) {
+      var wrap = document.createElement("div");
+      wrap.className = "admin-server";
+      var active = !!room.active;
+      var statusText = String(room.status || (active ? "active" : "inactive"));
+      var head = document.createElement("div");
+      head.className = "admin-server-head";
+      head.innerHTML =
+        "<strong>" + esc(room.name || room.id || "Room") + "</strong>" +
+        '<span class="muted small">' + esc(room.id || "") + "</span>" +
+        '<span class="admin-rolebadge">' + esc(statusText) + "</span>" +
+        (room.faulted ? '<span class="badge-chip punishment-chip is-ban">FAULTED</span>' : "") +
+        (room.quarantined ? '<span class="badge-chip punishment-chip is-suspend">QUARANTINED</span>' : "");
+      var actions = document.createElement("span");
+      actions.className = "admin-server-actions";
+      var stopBtn = document.createElement("button");
+      stopBtn.type = "button";
+      stopBtn.className = "btn btn-danger btn-sm";
+      stopBtn.textContent = active ? "Stop server" : "Stop";
+      stopBtn.disabled = !active;
+      stopBtn.title = active ? "Stop this room's server process (the room is kept)" : "Server is not running";
+      stopBtn.addEventListener("click", function () { stopServer(room); });
+      actions.appendChild(stopBtn);
+      if (canDelete) {
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-ghost btn-sm";
+        delBtn.textContent = "Delete room";
+        delBtn.title = "Delete this room and its files (owner only)";
+        delBtn.addEventListener("click", function () { deleteServerRoom(room); });
+        actions.appendChild(delBtn);
+      }
+      head.appendChild(actions);
+      wrap.appendChild(head);
+      var grid = document.createElement("dl");
+      grid.className = "admin-info-grid";
+      var rows = [
+        ["Players", serverVal(room.players, "") + " / " + serverVal(room.max_occupants, "")],
+        ["Active", active ? "yes" : "no"],
+        ["Port", serverVal(room.port)],
+        ["PID", serverVal(room.pid)],
+        ["Uploaded by", serverVal(room.uploaded_by)],
+        ["Tunnels", serverVal(room.active_tunnels) + " active / " + serverVal(room.connected_tunnels) + " connected"],
+        ["Last active", serverVal(room.last_active)],
+        ["Uploaded", serverVal(room.uploaded_at)],
+        ["Faulted", room.faulted ? "yes" : "no"],
+        ["Quarantined", room.quarantined ? "yes" : "no"],
+        ["Last player left", room.last_player_left_at ? new Date(room.last_player_left_at * 1000).toLocaleString() : "-"]
+      ];
+      rows.forEach(function (r) {
+        var dt = document.createElement("dt"); dt.textContent = r[0];
+        var dd = document.createElement("dd"); dd.textContent = r[1];
+        grid.appendChild(dt); grid.appendChild(dd);
+      });
+      wrap.appendChild(grid);
+      list.appendChild(wrap);
+    });
+  }
+  function stopServer(room) {
+    var name = room.name || room.id;
+    if (!window.confirm("Stop the server for \"" + name + "\"?\n\nThe room process shuts down and players in it are disconnected. The room itself is kept and is not deleted.")) return;
+    var status = document.getElementById("admin-servers-status");
+    if (status) status.textContent = "Stopping " + name + "...";
+    supApi("POST", "/api/v1/rooms/" + encodeURIComponent(room.id) + "/stop", {}).then(function () {
+      if (status) status.textContent = "Stopped " + name + ".";
+      loadServers();
+    }).catch(function (err) {
+      var m = (err && err.message) || "request failed";
+      alert("Could not stop server: " + m);
+      if (status) status.textContent = "Stop failed: " + m;
+    });
+  }
+  function deleteServerRoom(room) {
+    if (supTier !== "owner") { alert("Only the room owner or an owner token may delete this room."); return; }
+    var name = room.name || room.id;
+    if (!window.confirm("DELETE the room \"" + name + "\" and its files?\n\nThis cannot be undone.")) return;
+    var status = document.getElementById("admin-servers-status");
+    if (status) status.textContent = "Deleting " + name + "...";
+    supApi("POST", "/api/v1/rooms/" + encodeURIComponent(room.id) + "/delete", {}).then(function () {
+      if (status) status.textContent = "Deleted " + name + ".";
+      loadServers();
+    }).catch(function (err) {
+      var m = (err && err.message) || "request failed";
+      alert("Could not delete room: " + m);
+      if (status) status.textContent = "Delete failed: " + m;
+    });
+  }
+  function bindAdminMenu() {
+    document.querySelectorAll(".admin-menu a[data-view]").forEach(function (a) {
+      if (a.classList.contains("disabled")) return;
+      a.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var view = a.getAttribute("data-view");
+        document.querySelectorAll(".admin-menu a[data-view]").forEach(function (x) {
+          x.classList.toggle("active", x === a);
+        });
+        if (view === "users") paneShow("pane-users");
+        else if (view === "badges-create") { loadBadges(); paneShow("pane-badges-create"); }
+        else if (view === "badges-manage") { renderBadgeManage(); paneShow("pane-badges-manage"); }
+        else if (view === "punishments") { loadPunishments(); paneShow("pane-punishments"); }
+        else if (view === "termination-requests") { loadTerminationRequests(); paneShow("pane-termination-requests"); }
+        else if (view === "servers") { loadServers(); paneShow("pane-servers"); }
+      });
+    });
+  }
+
   auth.state().then(function (st) {
     if (!st.user) { show(signedout); return; }
     var role = (st.profile && st.profile.role) || "user";
-    if (role !== "owner" && role !== "admin" && role !== "moderator") { show(denied); return; }
+    if (role !== "owner" && role !== "admin" && role !== "moderator" && role !== "tester") { show(denied); return; }
+    var isTester = role === "tester";
     var isMod = role === "moderator";
     var isOwnerNow = role === "owner";
     window.__adminIsOwner = isOwnerNow;
     var termReqMenu = document.getElementById("menu-term-requests");
     if (termReqMenu && isOwnerNow) termReqMenu.style.display = "";
-    var myRank = role === "owner" ? 100 : role === "admin" ? 80 : isMod ? 50 : 0;
+    var myRank = role === "owner" ? 100 : role === "admin" ? 80 : isMod ? 50 : isTester ? 30 : 0;
     window.__adminRole = role;
     window.__adminIsMod = isMod;
+    window.__adminIsTester = isTester;
     window.__adminRank = myRank;
     var who = document.getElementById("admin-who");
     if (who) {
@@ -683,6 +899,25 @@
         + " (" + role + ")";
     }
     show(main);
+    bindAdminMenu();
+    var serversRefresh = document.getElementById("admin-servers-refresh");
+    if (serversRefresh) serversRefresh.addEventListener("click", function () { loadServers(); });
+    if (isTester) {
+      // Testers get the Servers view only: internal room state + manual
+      // stop. No user list, punishments, badges or termination tools.
+      var ebT = document.getElementById("admin-eyebrow"); if (ebT) ebT.textContent = "Crumblt tester";
+      var h1T = document.querySelector("#admin-main h1"); if (h1T) h1T.textContent = "Tester";
+      document.querySelectorAll(".admin-menu a[data-view]").forEach(function (a) {
+        if (a.getAttribute("data-view") === "servers") a.classList.add("active");
+        else a.style.display = "none";
+      });
+      var quick = document.getElementById("admin-quick"); if (quick) quick.style.display = "none";
+      var cols = document.getElementById("admin-cols"); if (cols) cols.classList.add("admin-cols--single");
+      var termMenuT = document.getElementById("menu-term-requests"); if (termMenuT) termMenuT.style.display = "none";
+      paneShow("pane-servers");
+      loadServers();
+      return;
+    }
     if (isMod) {
       document.querySelectorAll('[data-view="badges-create"],[data-view="badges-manage"]').forEach(function (a) { a.style.display = "none"; });
       var eb = document.getElementById("admin-eyebrow"); if (eb) eb.textContent = "Crumblt moderator";
@@ -740,23 +975,6 @@
     if (search) search.addEventListener("input", function () { renderUserList(search.value); });
     var back = document.getElementById("admin-back-btn");
     if (back) back.addEventListener("click", function () { paneShow("pane-users"); });
-    // Admin menu: switch panes; badges panes need a selected user first.
-    document.querySelectorAll(".admin-menu a[data-view]").forEach(function (a) {
-      if (a.classList.contains("disabled")) return;
-      a.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        var view = a.getAttribute("data-view");
-        document.querySelectorAll(".admin-menu a[data-view]").forEach(function (x) {
-          x.classList.toggle("active", x === a);
-        });
-        if (view === "users") paneShow("pane-users");
-        else if (view === "badges-create") { loadBadges(); paneShow("pane-badges-create"); }
-        else if (view === "badges-manage") { renderBadgeManage(); paneShow("pane-badges-manage"); }
-        else if (view === "punishments") { loadPunishments(); paneShow("pane-punishments"); }
-        else if (view === "termination-requests") { loadTerminationRequests(); paneShow("pane-termination-requests"); }
-      });
-    });
-
     auth.client().then(function (c) {
       if (!c) {
         document.getElementById("admin-user-list").innerHTML = '<p class="muted">Accounts are not configured in demo mode.</p>';
