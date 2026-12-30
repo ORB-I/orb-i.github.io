@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.7",
+    "version":  "1.4.8",
     "client":  {
-                   "sha256":  "aa5e9780c81a26137a431b796921dcbef2c40d015d6101c6dd970df0294416b1",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-client-v1.4.7-win64.zip"
+                   "sha256":  "ed974adc38635be961c30eb552ee3b0a2d7461c8b4c03c6c4aea8dfd7f0c3f48",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.8/crumblt-client-v1.4.8-win64.zip"
                },
     "studio":  {
-                   "sha256":  "263a4c3e68a1fba5ea9288635978bf32caafcd25de4a16d7e78dc963e2bee07b",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.7/crumblt-studio-v1.4.7-win64.zip"
+                   "sha256":  "876bd66ab07aa88c027715999ebd8dfebeae286006c4f1944a837537c451a022",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.8/crumblt-studio-v1.4.8-win64.zip"
                },
-    "notes":  "Play history: Recently Played + profile Played/friend counts; launcher same-version repack fix. Supervisor rooms sync; display name everywhere."
+    "notes":  "New Qt 6 Studio and Client UIs; tabbed script editors; ModuleScripts and Scripting API v2; ray-traced rendering tier, PBR, shadows, lights and Post FX; Crumbl Coins; moderation tools; legal pages and age gate; launcher bundles its runtime DLLs."
 }
