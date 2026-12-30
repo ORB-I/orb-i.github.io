@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.8",
+    "version":  "1.4.9",
     "client":  {
-                   "sha256":  "ed974adc38635be961c30eb552ee3b0a2d7461c8b4c03c6c4aea8dfd7f0c3f48",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.8/crumblt-client-v1.4.8-win64.zip"
+                   "sha256":  "7b1ad08fbeb0d64c93e27f4c1954c24844f9a3ce2b11a4051ec180e5d97a0d53",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.9/crumblt-client-v1.4.9-win64.zip"
                },
     "studio":  {
-                   "sha256":  "876bd66ab07aa88c027715999ebd8dfebeae286006c4f1944a837537c451a022",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.8/crumblt-studio-v1.4.8-win64.zip"
+                   "sha256":  "f62ba07805fe76d94cdd98d6cde921e837594ba73f962ee061cc250b49f5ae79",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.9/crumblt-studio-v1.4.9-win64.zip"
                },
-    "notes":  "New Qt 6 Studio and Client UIs; tabbed script editors; ModuleScripts and Scripting API v2; ray-traced rendering tier, PBR, shadows, lights and Post FX; Crumbl Coins; moderation tools; legal pages and age gate; launcher bundles its runtime DLLs."
+    "notes":  "Client: holding a movement key no longer stops after about a second (Qt auto-repeat release is now ignored). Also includes the Tester rank (inspect/stop room servers), supervisor site-role bridge + CORS support, and a refreshed admin panel."
 }
