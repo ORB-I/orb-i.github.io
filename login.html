@@ -57,6 +57,9 @@
               <button class="btn btn-ghost" type="button" id="logout-btn" style="display:none;">Log out</button>
             </div>
             <p class="auth-msg" id="auth-msg"></p>
+            <div class="auth-row">
+              <button class="btn btn-ghost" type="button" id="resend-confirm-btn" style="display:none;">Resend confirmation email</button>
+            </div>
           </form>
           <form id="signup-form" style="display:none;">
             <h3 style="margin-top:0;">Create account</h3>
@@ -179,17 +182,48 @@
 
   loginForm.addEventListener("submit", function (e) {
     e.preventDefault();
+    var resendBtn = document.getElementById("resend-confirm-btn");
+    resendBtn.style.display = "none";
+    resendBtn.onclick = null;
     auth.client().then(function (c) {
       if (!c) return say("Could not load Supabase client. Check your connection and try again.");
       var loginPassword = document.getElementById("password").value;
+      var attemptedEmail = "";
       return auth.resolveLoginEmailForClient(c, document.getElementById("login-id").value, loginPassword)
         .then(function (loginEmail) {
+          attemptedEmail = loginEmail || "";
           return c.auth.signInWithPassword({
             email: loginEmail,
             password: loginPassword
           });
         }).then(function (r) {
-        if (r.error) return say("Invalid login - check your email/username and password.");
+        if (r.error) {
+          var errMsg = String(r.error.message || "");
+          if (r.error.code === "email_not_confirmed" || /not confirmed|confirm/i.test(errMsg)) {
+            say("Your email isn't confirmed yet. Check your inbox (and spam) for the Crumblt confirmation link, click it, then log in here.");
+            if (attemptedEmail && !auth.isSyntheticEmail(attemptedEmail)) {
+              resendBtn.style.display = "";
+              resendBtn.onclick = function () {
+                resendBtn.disabled = true;
+                say("Sending a new confirmation email...");
+                c.auth.resend({
+                  type: "signup",
+                  email: attemptedEmail,
+                  options: { emailRedirectTo: window.location.origin + "/login.html" }
+                }).then(function (rr) {
+                  resendBtn.disabled = false;
+                  if (rr.error) return say("Could not resend confirmation: " + rr.error.message);
+                  say("New confirmation email sent to " + attemptedEmail + ". Check your inbox and spam, then click the link before logging in.", true);
+                }).catch(function () {
+                  resendBtn.disabled = false;
+                  say("Could not resend confirmation. Try again.");
+                });
+              };
+            }
+            return;
+          }
+          return say("Invalid login - check your email/username and password.");
+        }
         return auth.checkPunishment(c).then(function (pun) {
           if (pun) {
             try { sessionStorage.setItem(auth.punishmentStorageKey, JSON.stringify(pun)); } catch (e) {}
@@ -223,9 +257,18 @@
       return c.auth.signUp({
         email: loginEmail,
         password: password,
-        options: { data: { username: username || null, contact_email: contactEmail, age_range: ageRange, signup_kind: (!!username && !!email) ? "both" : (username ? "username" : "email") } }
+        options: {
+          emailRedirectTo: window.location.origin + "/login.html",
+          data: { username: username || null, contact_email: contactEmail, age_range: ageRange, signup_kind: (!!username && !!email) ? "both" : (username ? "username" : "email") }
+        }
       }).then(function (r) {
-        if (r.error) return saySu(/already|registered|exists/i.test(r.error.message) ? "That email or username is already taken - try logging in instead." : r.error.message);
+        if (r.error) {
+          var suErr = String(r.error.message || "");
+          if (/sending confirmation email/i.test(suErr)) {
+            return saySu("We could not send the confirmation email right now, so the account was not created. Please try again shortly, or sign up with just a username for now and add an email later.");
+          }
+          return saySu(/already|registered|exists/i.test(suErr) ? "That email or username is already taken - try logging in instead." : suErr);
+        }
         if (username && !email) {
           saySu("Account created with username \"" + username + "\". Log in with your username. Add a verified email later to unlock benefits.", true);
         } else if (r.data && r.data.session) {
@@ -246,7 +289,7 @@
     if (!email) return sayV("Enter a real email address first.");
     auth.client().then(function (c) {
       if (!c) return sayV("Could not load Supabase client. Check your connection and try again.");
-      return c.auth.updateUser({ email: email }).then(function (r) {
+      return c.auth.updateUser({ email: email }, { emailRedirectTo: window.location.origin + "/login.html" }).then(function (r) {
         if (r.error) return sayV(/already|registered|exists/i.test(r.error.message)
           ? "That email is already tied to another Crumblt account. Log in with it instead, or use a different email here - one email can only belong to one account."
           : r.error.message);
