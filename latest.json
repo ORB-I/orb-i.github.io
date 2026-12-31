@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.4.9",
+    "version":  "1.5.0",
     "client":  {
-                   "sha256":  "7b1ad08fbeb0d64c93e27f4c1954c24844f9a3ce2b11a4051ec180e5d97a0d53",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.9/crumblt-client-v1.4.9-win64.zip"
+                   "sha256":  "8ff77f48157d16c7556c0b75bf854e1da56ea5c08d3a62fd702d062d46412b23",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.5.0/crumblt-client-v1.5.0-win64.zip"
                },
     "studio":  {
-                   "sha256":  "f62ba07805fe76d94cdd98d6cde921e837594ba73f962ee061cc250b49f5ae79",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.4.9/crumblt-studio-v1.4.9-win64.zip"
+                   "sha256":  "ce6676ad6e9ed8a53812621cd62d934dfdd14af6853a5b4b19e1dbe70265c994",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.5.0/crumblt-studio-v1.5.0-win64.zip"
                },
-    "notes":  "Client: holding a movement key no longer stops after about a second (Qt auto-repeat release is now ignored). Also includes the Tester rank (inspect/stop room servers), supervisor site-role bridge + CORS support, and a refreshed admin panel."
+    "notes":  "Studio physics rebuilt on Jolt: Play Mode, room server and client now share one persistent Jolt world, with unanchored BoxCollider parts simulated as dynamic bodies you can shove around. Also includes the unconfirmed-email login message with resend option, plus tightened profile privacy."
 }
