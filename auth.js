@@ -33,13 +33,24 @@
     return readyPromise;
   }
 
+  // The caller's own profile (including private columns) comes from
+  // get_my_profile(); the direct select is only the pre-migration fallback.
+  function loadOwnProfile(c, user) {
+    return c.rpc("get_my_profile").then(function (r) {
+      if (!r.error) return { data: r.data || null, error: null };
+      return c.from("profiles").select(
+        "id,username,display_name,avatar_url,bio,created_at,updated_at,role,email_verified,contact_email,age_range,crumb_balance,crumb_streak,crumb_lifetime_earned,last_daily_claim,terminated_at"
+      ).eq("id", user.id).maybeSingle();
+    }).catch(function () { return { data: null, error: true }; });
+  }
+
   function authState() {
     return ready().then(function (c) {
       if (!c) return { user: null, profile: null };
       return c.auth.getSession().then(function (r) {
         var user = (r && r.data && r.data.session && r.data.session.user) || null;
         if (!user) return { user: null, profile: null };
-        return c.from("profiles").select("*").eq("id", user.id).maybeSingle()
+        return loadOwnProfile(c, user)
           .then(function (p) {
             var profile = (p && p.data) || null;
             // Enforce punishments: banned/suspended accounts are
@@ -108,20 +119,30 @@
     return syntheticEmailForUsername(v);
   }
   // Accounts created with a real email keep that email as the Auth
-  // identity, so a bare username must resolve to it (via the public
-  // profiles row) instead of the synthetic address. Username-only
-  // accounts have no contact_email and fall back to the synthetic one.
-  function resolveLoginEmailForClient(client, identifier) {
+  // identity, so a bare username must resolve to it instead of the synthetic
+  // address. The RPC only returns the address after verifying the password,
+  // so contact_email is not anonymously harvestable. Username-only accounts
+  // have a synthetic Auth address (or no contact_email) and fall back to it.
+  function resolveLoginEmailForClient(client, identifier, password) {
     var v = String(identifier || "").trim();
-    if (v.indexOf("@") !== -1 || !client) return Promise.resolve(resolveLoginEmail(v));
-    return client.from("profiles").select("contact_email")
-      .eq("username", normalizeUsername(v)).maybeSingle()
-      .then(function (r) {
-        var contact = r && r.data && r.data.contact_email;
-        var c = contact ? String(contact).trim().toLowerCase() : "";
+    if (v.indexOf("@") !== -1 || !client || !password) return Promise.resolve(resolveLoginEmail(v));
+    return client.rpc("resolve_login_email", {
+      p_username: normalizeUsername(v),
+      p_password: String(password)
+    }).then(function (r) {
+      if (!r.error) {
+        var c = r.data ? String(r.data).trim().toLowerCase() : "";
         return (c && !isSyntheticEmail(c)) ? c : resolveLoginEmail(v);
-      })
-      .catch(function () { return resolveLoginEmail(v); });
+      }
+      // Pre-migration fallback: the RPC is not deployed yet.
+      return client.from("profiles").select("contact_email")
+        .eq("username", normalizeUsername(v)).maybeSingle()
+        .then(function (old) {
+          var contact = old && old.data && old.data.contact_email;
+          var c2 = contact ? String(contact).trim().toLowerCase() : "";
+          return (c2 && !isSyntheticEmail(c2)) ? c2 : resolveLoginEmail(v);
+        });
+    }).catch(function () { return resolveLoginEmail(v); });
   }
   function realContactEmail(profile, user) {
     var c = (profile && profile.contact_email) || "";

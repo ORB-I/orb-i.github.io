@@ -143,7 +143,9 @@
 
   auth.client().then(function (c) {
     if (!c) { show(notfound); return; }
-    return c.from("profiles").select("*").eq("username", uname).maybeSingle()
+    return c.from("profiles")
+      .select("id,username,display_name,avatar_url,bio,created_at,updated_at")
+      .eq("username", uname).maybeSingle()
       .then(function (pr) {
         if (pr.error || !pr.data) {
           document.getElementById("prof-notfound-title").textContent = "No player named @" + uname;
@@ -170,9 +172,6 @@
       profAvatarEl.textContent = (display || "C").charAt(0).toUpperCase();
     }
     document.getElementById("prof-stat-joined").textContent = fmtDate(profile.created_at);
-    var ageWrap = document.getElementById("prof-stat-age-wrap");
-    var ageEl = document.getElementById("prof-stat-age");
-    if (profile.age_range && ageWrap && ageEl) { ageEl.textContent = profile.age_range; ageWrap.style.display = ""; }
     if (profile.bio) document.getElementById("prof-bio").textContent = profile.bio;
     // Badges: painted from profile_badges + badges below. Decorative
     // only - never let it break the profile (and never use the
@@ -276,10 +275,6 @@
     if (!viewerId) {
       document.getElementById("prof-stat-games").textContent = "?";
     }
-    // Crumbl Coins balance (public stat).
-    var _cw = document.getElementById("prof-stat-crumbs-wrap");
-    var _ce = document.getElementById("prof-stat-crumbs");
-    if (_cw && _ce && typeof profile.crumb_balance === "number") { _ce.textContent = profile.crumb_balance.toLocaleString(); _cw.style.display = ""; }
     // Played fills from
     // played_count above (stays 0 until play_history_patch.sql is applied).
   }

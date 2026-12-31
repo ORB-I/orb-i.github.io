@@ -984,21 +984,24 @@
         document.getElementById("admin-user-list").innerHTML = '<p class="muted">Accounts are not configured in demo mode.</p>';
         return;
       }
-      c.from("profiles").select("id,username,display_name,avatar_url,bio,role,email_verified,created_at")
-        .order("created_at", { ascending: true }).limit(500)
-        .then(function (r) {
-          if (r.error) {
-            document.getElementById("admin-user-list").innerHTML =
-              '<p class="muted">Could not load users: ' + esc(r.error.message) + "</p>";
-            return;
-          }
-          allUsers = r.data || [];
-          renderUserList("");
-          loadBadges();
-        })
-        .catch(function () {
-          document.getElementById("admin-user-list").innerHTML = '<p class="muted">Could not load users.</p>';
-        });
+      // The staff RPC returns the moderation columns without exposing
+      // contact_email; the direct select is only the pre-migration fallback.
+      c.rpc("admin_list_profiles").then(function (r) {
+        if (!r.error) return r;
+        return c.from("profiles").select("id,username,display_name,avatar_url,bio,role,email_verified,created_at,terminated_at")
+          .order("created_at", { ascending: true }).limit(500);
+      }).then(function (r) {
+        if (r.error) {
+          document.getElementById("admin-user-list").innerHTML =
+            '<p class="muted">Could not load users: ' + esc(r.error.message) + "</p>";
+          return;
+        }
+        allUsers = r.data || [];
+        renderUserList("");
+        loadBadges();
+      }).catch(function () {
+        document.getElementById("admin-user-list").innerHTML = '<p class="muted">Could not load users.</p>';
+      });
     });
   }).catch(function () { show(denied); });
 })();

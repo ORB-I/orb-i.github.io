@@ -181,11 +181,12 @@
     e.preventDefault();
     auth.client().then(function (c) {
       if (!c) return say("Could not load Supabase client. Check your connection and try again.");
-      return auth.resolveLoginEmailForClient(c, document.getElementById("login-id").value)
+      var loginPassword = document.getElementById("password").value;
+      return auth.resolveLoginEmailForClient(c, document.getElementById("login-id").value, loginPassword)
         .then(function (loginEmail) {
           return c.auth.signInWithPassword({
             email: loginEmail,
-            password: document.getElementById("password").value
+            password: loginPassword
           });
         }).then(function (r) {
         if (r.error) return say("Invalid login - check your email/username and password.");
@@ -230,7 +231,7 @@
         } else if (r.data && r.data.session) {
           saySu("Account created - welcome to Crumblt!", true);
         } else {
-          saySu("Account created. Check your email to confirm, then log in.", true);
+          saySu("Account created. Check your inbox for the confirmation link, confirm your email, then log in.", true);
         }
         signupForm.style.display = "none"; loginForm.style.display = "";
         refresh();
