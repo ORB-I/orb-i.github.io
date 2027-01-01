@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "2.0.0",
+    "version":  "2.0.2",
     "client":  {
-                   "sha256":  "bbc6525954e033070defd5da47d79fe7dfd0439ba327eae45f4b754748f65336",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.0/crumblt-client-v2.0.0-win64.zip"
+                   "sha256":  "6e00a9054707063c315eb1a90e5a8abdcde5882f0b60ac9eca7c1e7706bcb7bd",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.2/crumblt-client-v2.0.2-win64.zip"
                },
     "studio":  {
-                   "sha256":  "713651eacda1d4d80b361db64ee28332c23477b13c2357819d95df6df2a46390",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.0/crumblt-studio-v2.0.0-win64.zip"
+                   "sha256":  "dc66e9858103bc9c6e5e241623c1aac0bbfaa2174c3b8c412e5b255c19b51439",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.2/crumblt-studio-v2.0.2-win64.zip"
                },
-    "notes":  "Major release: full Luau scripting API with typed RemoteEvent/RemoteFunction calls, DataStore and world-space GUI; a visual GUI editor, Help window, Scripting IDE and Studio plugins; animated avatars with a new blocky default player model and third-person Studio Play camera; and Studio and Client are now Qt 6 only."
+    "notes":  "# Crumblt v2.0.2\n\nMaintenance release fixing Studio launch from the Client in launcher-installed setups.\n\n## Client\n- Fixed **\"Could not launch Studio: crumblt-studio executable was not found next to the client\"**. The Client now also looks in the launcher\u0027s versioned layout (`%LOCALAPPDATA%\\Crumblt\\studio\\\u003cversion\u003e\\crumblt-studio.exe`), preferring the Studio version matching the running Client and falling back to the newest installed Studio.\n- The error message now mentions the Studio install folder as well.\n\n## Downloads\n- `crumblt-client-v2.0.2-win64.zip`\n- `crumblt-studio-v2.0.2-win64.zip`\n- `crumblt-launcher-setup.zip`\n- `crumblt-selfhost-v2.0.2-win64.zip` (supervisor + room server for self-hosting)"
 }

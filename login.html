@@ -65,7 +65,7 @@
             <h3 style="margin-top:0;">Create account</h3>
             <p class="muted small">Use <strong>both</strong> a username and an email, <strong>just an email</strong>, or <strong>just a username</strong>. Accounts without a verified email can play and publish normally - verifying an email later unlocks benefits such as Crumbl Coins, payouts and recovery.</p>
             <label for="su-username">Username <span class="muted">(optional if you give an email)</span></label>
-            <input class="auth-field" id="su-username" autocomplete="username" placeholder="3-24 chars: letters, numbers, _ . -" maxlength="24">
+            <input class="auth-field" id="su-username" autocomplete="username" placeholder="3-24 chars: lowercase letters, numbers, _" maxlength="24">
             <label for="su-email">Email <span class="muted">(optional if you give a username)</span></label>
             <input class="auth-field" id="su-email" type="email" autocomplete="email" placeholder="you@example.com">
             <label for="su-age">Age range <span class="muted">(Crumblt is 13+)</span></label>
@@ -108,7 +108,7 @@
 
 <footer class="footer">
   <div class="container footer-inner">
-    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.6</span>
+    <span>Crumblt<span style="color:var(--red)">.</span> <span id="ver-footer">latest</span></span>
     <span>
       <a href="/">Home</a> &middot;
       <a href="/download.html">Download</a> &middot;
@@ -235,7 +235,15 @@
           }
           say("Signed in. Welcome back!", true);
           refresh();
-        }).catch(function () { say("Signed in. Welcome back!", true); refresh(); });
+        }).catch(function () {
+          // Punishment status could not be checked: fail closed rather
+          // than showing the account as signed in.
+          return c.auth.signOut().then(function () {
+            say("Could not verify your account status right now. Please try again in a moment.");
+          }).catch(function () {
+            say("Could not verify your account status right now. Please try again in a moment.");
+          });
+        });
       });
     }).catch(function () { say("Sign-in failed. Try again."); });
   });
@@ -248,7 +256,7 @@
     var ageRange = document.getElementById("su-age").value;
     if (!ageRange) return saySu("Pick your age range - Crumblt is for ages 13 and up.");
     if (!username && !email) return saySu("Give a username, an email, or both.");
-    if (username && !auth.isUsernameIdentifier(username)) return saySu("Username must be 3-24 chars (letters, numbers, _ . -).");
+    if (username && !auth.isUsernameIdentifier(username)) return saySu("Username must be 3-24 chars: lowercase letters, numbers, and _");
     if (password.length < 6) return saySu("Password must be at least 6 characters.");
     var loginEmail = email || auth.syntheticEmailForUsername(username);
     var contactEmail = email || null;
@@ -318,6 +326,7 @@
 })();
 </script>
 
+<script src="/version.js"></script>
 </body>
 </html>
 

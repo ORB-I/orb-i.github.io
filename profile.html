@@ -99,7 +99,7 @@
 
 <footer class="footer">
   <div class="container footer-inner">
-    <span>Crumblt<span style="color:var(--red)">.</span> v1.4.6</span>
+    <span>Crumblt<span style="color:var(--red)">.</span> <span id="ver-footer">latest</span></span>
     <span>
       <a href="/">Home</a> &middot;
       <a href="/download.html">Download</a> &middot;
@@ -153,6 +153,7 @@
         }
         var profile = pr.data;
         paint(profile);
+        loadStats(c, profile);
         return auth.state().then(function (st) { paintActions(c, st, profile); });
       });
   }).catch(function () { show(notfound); });
@@ -188,17 +189,20 @@
     btn.style.display = "";
     btn.textContent = "Add Friend";
     btn.onclick = function () {
-      client.from("friendships").insert({ requester_id: viewer.id, addressee_id: profile.id, status: "pending" })
+      btn.disabled = true;
+      client.rpc("send_friend_request", { p_target_id: profile.id })
         .then(function (r) {
           if (r.error) {
-            btn.textContent = /duplicate|unique/i.test(r.error.message) ? "Request pending" : "Couldn't send";
+            var msg = r.error.message || "";
+            if (/already_friends|duplicate|unique/i.test(msg)) btn.textContent = "Request pending";
+            else if (/friend_request_blocked/i.test(msg)) btn.textContent = "Can't send request";
+            else if (/profile_not_found/i.test(msg)) btn.textContent = "User not found";
+            else btn.textContent = "Couldn't send";
           } else {
             btn.textContent = "Request sent";
           }
-          btn.disabled = true;
         });
     };
-    loadStats(client, viewer.id, profile);
   }
 
 
@@ -235,7 +239,7 @@
       }).catch(function () {});
   }
 
-  function loadStats(client, viewerId, profile) {
+  function loadStats(client, profile) {
     var pid = profile.id;
     // Exact accepted-friend total via friend_count RPC (play_history_patch.sql);
     // falls back to the pair-RLS-visible count until the patch is applied.
@@ -254,16 +258,23 @@
       var el = document.getElementById("prof-stat-played");
       if (!r.error && typeof r.data === "number") el.textContent = r.data;
     });
+    // Only verified, published, public games are shown on a profile
+    // (matches the RLS policy in publish_bridge_patch.sql).
     client.from("games").select("*").eq("owner_id", pid)
-      .eq("status", "published").not("supervisor_room_id", "is", null)
+      .eq("status", "published").eq("visibility", "public")
+      .not("supervisor_room_id", "is", null)
+      .not("room_verified_at", "is", null)
       .order("created_at", { ascending: false }).limit(24)
       .then(function (r) {
         var games = (r && r.data) || [];
         document.getElementById("prof-stat-games").textContent = games.length;
+        var empty = document.getElementById("prof-games-empty");
+        var grid = document.getElementById("prof-games-grid");
+        if (!empty || !grid) return;
         if (games.length) {
-          document.getElementById("prof-games-empty").style.display = "none";
-          var grid = document.getElementById("prof-games-grid");
+          empty.style.display = "none";
           grid.style.display = "";
+          grid.innerHTML = "";
           games.forEach(function (g) {
             var div = document.createElement("div");
             div.className = "card";
@@ -273,45 +284,13 @@
           });
         }
       });
-    if (!viewerId) {
-      document.getElementById("prof-stat-games").textContent = "?";
-    }
-    // Played fills from
-    // played_count above (stays 0 until play_history_patch.sql is applied).
   }
-  // Stats also load for signed-out viewers (games are public; friend /
-  // played counts come from the public count RPCs).
-  (function loadPublicGames() {
-    auth.client().then(function (c) {
-      if (!c) return;
-      c.from("profiles").select("id").eq("username", uname).maybeSingle().then(function (pr) {
-        if (!pr.data) return;
-        var pid = pr.data.id;
-        c.from("games").select("*").eq("owner_id", pid).eq("status", "published")
-          .not("supervisor_room_id", "is", null)
-          .order("created_at", { ascending: false }).limit(24)
-          .then(function (r) {
-            var games = (r && r.data) || [];
-            document.getElementById("prof-stat-games").textContent = games.length;
-            var empty = document.getElementById("prof-games-empty");
-            var grid = document.getElementById("prof-games-grid");
-            if (!empty || !grid) return;
-            if (games.length && empty.style.display !== "none") {
-              empty.style.display = "none"; grid.style.display = "";
-              games.forEach(function (g) {
-                var div = document.createElement("div"); div.className = "card";
-                div.innerHTML = "<h3>" + esc(g.title) + "</h3><p>" + esc(g.description || "") + "</p>" +
-                  '<p class="muted small">' + esc(g.visibility) + "</p>";
-                grid.appendChild(div);
-              });
-            }
-          });
-      });
-    });
-  })();
+  // Stats load for every viewer (signed-out, other players, and yourself);
+  // the count RPCs and public game rows are readable without a session.
 })();
 </script>
 
+<script src="/version.js"></script>
 </body>
 </html>
 

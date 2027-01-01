@@ -8,6 +8,11 @@
   var configured = !!(cfg.url && cfg.anonKey && cfg.anonKey.indexOf("YOUR-") !== 0);
   var client = null;
   var readyPromise = null;
+  // Pinned Supabase JS bundle + subresource integrity hash. Update both
+  // together (scripts/check_web_assets.mjs verifies the fetch of the URL
+  // matches the hash when online).
+  var SUPABASE_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+  var SUPABASE_JS_SRI = "sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p";
 
   function ready() {
     if (!configured) return Promise.resolve(null);
@@ -24,8 +29,15 @@
         }
         if (window.supabase) { init(); return; }
         var s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-        s.onload = init;
+        // Pin an exact version and require a matching SRI hash (W4-16); the
+        // version is bumped deliberately in review, never floated by a CDN.
+        s.src = SUPABASE_JS_URL;
+        s.integrity = SUPABASE_JS_SRI;
+        s.crossOrigin = "anonymous";
+        s.onload = function () {
+          if (SUPABASE_JS_SRI && typeof window.supabase === "undefined") { resolve(null); return; }
+          init();
+        };
         s.onerror = function () { resolve(null); };
         document.head.appendChild(s);
       });
@@ -63,7 +75,12 @@
               try { localStorage.setItem(PUNISH_KEY, JSON.stringify(pun)); } catch (e) {}
               return c.auth.signOut().then(function () { return { user: null, profile: null, punishment: pun }; })
                 .catch(function () { return { user: null, profile: null, punishment: pun }; });
-            }).catch(function () { return { user: user, profile: profile }; });
+            }).catch(function () {
+              // Punishment status unknown: fail closed (sign out, do not
+              // present the account as signed in).
+              return c.auth.signOut().then(function () { return { user: null, profile: null, unavailable: true }; })
+                .catch(function () { return { user: null, profile: null, unavailable: true }; });
+            });
           })
           .catch(function () { return { user: user, profile: null }; });
       });
@@ -106,9 +123,12 @@
   function normalizeUsername(u) {
     return String(u || "").trim().toLowerCase();
   }
+  // Canonical account username rule (matches guard_profile_fields() in
+  // security_hardening_patch.sql): 3-24 lowercase letters, numbers, underscore.
+  // The login lookup still accepts legacy dot/dash usernames server-side.
   function isUsernameIdentifier(idf) {
-    var v = String(idf || "").trim();
-    return v.length >= 3 && v.indexOf("@") === -1 && /^[a-z0-9_][a-z0-9_.\-]*$/.test(v.toLowerCase());
+    var v = String(idf || "").trim().toLowerCase();
+    return /^[a-z0-9_]{3,24}$/.test(v);
   }
   function syntheticEmailForUsername(u) {
     return normalizeUsername(u) + SYNTHETIC_DOMAIN;
@@ -132,7 +152,9 @@
     }).then(function (r) {
       if (!r.error) {
         var c = r.data ? String(r.data).trim().toLowerCase() : "";
-        return (c && !isSyntheticEmail(c)) ? c : resolveLoginEmail(v);
+        // The RPC only returns a row after the password verifies; use the
+        // address it verified, including a synthetic username address.
+        return c || resolveLoginEmail(v);
       }
       // Pre-migration fallback: the RPC is not deployed yet.
       return client.from("profiles").select("contact_email")
@@ -219,12 +241,23 @@
     if (p.reason) base += ": " + p.reason;
     return base + ". You have been signed out.";
   }
+  // Missing RPC = pre-migration schema; every other error is an unknown
+  // punishment status and must fail CLOSED.
+  function isMissingRpcError(err) {
+    var msg = String((err && err.message) || err || "");
+    return (err && err.code === "PGRST202") ||
+      /could not find the function|does not exist/i.test(msg);
+  }
   function checkPunishment(client) {
     if (!client) return Promise.resolve(null);
     return client.rpc("my_active_punishment").then(function (r) {
-      if (r.error || !r.data || !r.data.length) return null;
+      if (r.error) {
+        if (isMissingRpcError(r.error)) return null;
+        throw new Error("punishment_lookup_failed");
+      }
+      if (!r.data || !r.data.length) return null;
       return r.data[0];
-    }).catch(function () { return null; });
+    });
   }
   function enforcePunishment() {
     return ready().then(function (c) {
@@ -237,6 +270,10 @@
           try { sessionStorage.setItem(PUNISH_KEY, JSON.stringify(p)); } catch (e) {}
           try { localStorage.setItem(PUNISH_KEY, JSON.stringify(p)); } catch (e) {}
           return c.auth.signOut().then(function () { return p; }).catch(function () { return p; });
+        }).catch(function () {
+          // Unknown status: sign out and report unavailable.
+          return c.auth.signOut().then(function () { return { unavailable: true }; })
+            .catch(function () { return { unavailable: true }; });
         });
       }).catch(function () { return null; });
     });
@@ -307,7 +344,7 @@
       ready().then(function (c) { return c ? c.auth.signOut() : null; })
         .then(function () { location.href = "/login.html"; });
     });
-    // Panic: play the Windows XP error ding, then close the tab. Browsers
+    // Panic: play Crumblt's error tone, then close the tab. Browsers
     // only let scripts close tabs they opened, so on an entrenched tab we
     // navigate away to about:blank instead - history/back still show
     // Crumblt, but the page (and its URL) is gone from view.
@@ -322,7 +359,7 @@
         location.replace("about:blank");
       }
       try {
-        var snd = new Audio("/sfx/windows-xp-error.wav");
+        var snd = new Audio("/sfx/crumblt-error.wav");
         snd.volume = 1;
         var p = snd.play();
         if (p && p.then) {
