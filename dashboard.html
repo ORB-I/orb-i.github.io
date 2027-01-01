@@ -323,6 +323,7 @@
         .then(function (r) { if (!r.error) paintMyGames(c, uid, r.data || []); });
       // recommended: published + public
       c.from("games").select("*").eq("status", "published").eq("visibility", "public")
+        .not("supervisor_room_id", "is", null)
         .order("created_at", { ascending: false }).limit(12)
         .then(function (r) { if (!r.error) paintRecommended(r.data || []); });
       // recently played (play history; empty until the client records a join)
@@ -461,28 +462,49 @@
     games.forEach(function (g) {
       var row = document.createElement("div");
       row.className = "dash-gamerow";
+      var linked = !!g.supervisor_room_id;
       row.innerHTML = "<div><strong>" + esc(g.title) + "</strong><br><small class=\"muted\">" +
         esc(g.status) + " &middot; " + esc(g.visibility) +
-        (g.supervisor_room_id ? " &middot; room <code>" + esc(g.supervisor_room_id) + "</code>" : "") +
+        (linked ? " &middot; room <code>" + esc(g.supervisor_room_id) + "</code>"
+                : " &middot; not linked to a supervisor room - publish from Studio to make it playable") +
         "</small></div>";
       var sel = document.createElement("select");
       sel.className = "auth-field dash-gamesel";
+      if (!linked && g.status === "published") {
+        var legacy = document.createElement("option");
+        legacy.value = "published"; legacy.textContent = "Published (no room)";
+        legacy.disabled = true; legacy.selected = true; sel.appendChild(legacy);
+      }
       [["draft", "Draft"], ["published", "Published"], ["archived", "Archived"]].forEach(function (o) {
+        if (o[0] === "published" && !linked) return;
         var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1];
         if (g.status === o[0]) opt.selected = true;
         sel.appendChild(opt);
       });
       sel.onchange = function () {
+        if (!linked && sel.value === "published") {
+          paintGamesMsg("Publish from Studio to create and link a supervisor room first.", false);
+          location.reload();
+          return;
+        }
         client.from("games").update({ status: sel.value }).eq("id", g.id).then(function (r) {
           if (r.error) paintGamesMsg(r.error.message, false); else location.reload();
         });
       };
       var pub = document.createElement("button");
-      pub.className = "btn btn-ghost btn-sm"; pub.textContent = g.visibility === "public" ? "Make private" : "Make public";
-      pub.onclick = function () {
-        var v = g.visibility === "public" ? "private" : "public";
-        client.from("games").update({ visibility: v }).eq("id", g.id).then(function () { location.reload(); });
-      };
+      pub.className = "btn btn-ghost btn-sm";
+      if (!linked) {
+        pub.textContent = "Publish from Studio first";
+        pub.disabled = true;
+        pub.title = "This game has no supervisor room yet. Publish it from Studio to upload a room.";
+        sel.title = "Unlinked games stay drafts until published from Studio.";
+      } else {
+        pub.textContent = g.visibility === "public" ? "Make private" : "Make public";
+        pub.onclick = function () {
+          var v = g.visibility === "public" ? "private" : "public";
+          client.from("games").update({ visibility: v }).eq("id", g.id).then(function () { location.reload(); });
+        };
+      }
       row.appendChild(sel); row.appendChild(pub);
       box.appendChild(row);
     });
@@ -588,7 +610,7 @@
       client.from("games").insert({ owner_id: uid, title: title, status: "draft", visibility: "private" })
         .then(function (r) {
           if (r.error) return paintGamesMsg(r.error.message, false);
-          paintGamesMsg("Draft created.", true);
+          paintGamesMsg("Draft saved. Publish it from Studio to upload a supervisor room and make it playable.", true);
           setTimeout(function () { location.reload(); }, 700);
         });
     });

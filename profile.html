@@ -255,7 +255,8 @@
       if (!r.error && typeof r.data === "number") el.textContent = r.data;
     });
     client.from("games").select("*").eq("owner_id", pid)
-      .eq("status", "published").order("created_at", { ascending: false }).limit(24)
+      .eq("status", "published").not("supervisor_room_id", "is", null)
+      .order("created_at", { ascending: false }).limit(24)
       .then(function (r) {
         var games = (r && r.data) || [];
         document.getElementById("prof-stat-games").textContent = games.length;
@@ -287,6 +288,7 @@
         if (!pr.data) return;
         var pid = pr.data.id;
         c.from("games").select("*").eq("owner_id", pid).eq("status", "published")
+          .not("supervisor_room_id", "is", null)
           .order("created_at", { ascending: false }).limit(24)
           .then(function (r) {
             var games = (r && r.data) || [];
