@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "1.5.0",
+    "version":  "2.0.0",
     "client":  {
-                   "sha256":  "8ff77f48157d16c7556c0b75bf854e1da56ea5c08d3a62fd702d062d46412b23",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.5.0/crumblt-client-v1.5.0-win64.zip"
+                   "sha256":  "bbc6525954e033070defd5da47d79fe7dfd0439ba327eae45f4b754748f65336",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.0/crumblt-client-v2.0.0-win64.zip"
                },
     "studio":  {
-                   "sha256":  "ce6676ad6e9ed8a53812621cd62d934dfdd14af6853a5b4b19e1dbe70265c994",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v1.5.0/crumblt-studio-v1.5.0-win64.zip"
+                   "sha256":  "713651eacda1d4d80b361db64ee28332c23477b13c2357819d95df6df2a46390",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.0/crumblt-studio-v2.0.0-win64.zip"
                },
-    "notes":  "Studio physics rebuilt on Jolt: Play Mode, room server and client now share one persistent Jolt world, with unanchored BoxCollider parts simulated as dynamic bodies you can shove around. Also includes the unconfirmed-email login message with resend option, plus tightened profile privacy."
+    "notes":  "Major release: full Luau scripting API with typed RemoteEvent/RemoteFunction calls, DataStore and world-space GUI; a visual GUI editor, Help window, Scripting IDE and Studio plugins; animated avatars with a new blocky default player model and third-person Studio Play camera; and Studio and Client are now Qt 6 only."
 }
