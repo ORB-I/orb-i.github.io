@@ -1,12 +1,12 @@
 ﻿{
-    "version":  "2.0.2",
+    "version":  "2.0.3",
     "client":  {
-                   "sha256":  "6e00a9054707063c315eb1a90e5a8abdcde5882f0b60ac9eca7c1e7706bcb7bd",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.2/crumblt-client-v2.0.2-win64.zip"
+                   "sha256":  "f5a2c95e23493621ceffa26da53d76cfb45a36b50da3bf137208139a9ae219e3",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.3/crumblt-client-v2.0.3-win64.zip"
                },
     "studio":  {
-                   "sha256":  "dc66e9858103bc9c6e5e241623c1aac0bbfaa2174c3b8c412e5b255c19b51439",
-                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.2/crumblt-studio-v2.0.2-win64.zip"
+                   "sha256":  "b6e288d12c39b0d339844000ee9b84fba0ae29bca86beda9ea04de68b3d072b3",
+                   "url":  "https://github.com/ORB-I/Crumblt_V3/releases/download/v2.0.3/crumblt-studio-v2.0.3-win64.zip"
                },
-    "notes":  "# Crumblt v2.0.2\n\nMaintenance release fixing Studio launch from the Client in launcher-installed setups.\n\n## Client\n- Fixed **\"Could not launch Studio: crumblt-studio executable was not found next to the client\"**. The Client now also looks in the launcher\u0027s versioned layout (`%LOCALAPPDATA%\\Crumblt\\studio\\\u003cversion\u003e\\crumblt-studio.exe`), preferring the Studio version matching the running Client and falling back to the newest installed Studio.\n- The error message now mentions the Studio install folder as well.\n\n## Downloads\n- `crumblt-client-v2.0.2-win64.zip`\n- `crumblt-studio-v2.0.2-win64.zip`\n- `crumblt-launcher-setup.zip`\n- `crumblt-selfhost-v2.0.2-win64.zip` (supervisor + room server for self-hosting)"
+    "notes":  "# Crumblt v2.0.3\n\nMaintenance release fixing Studio part resizing with the Scale gizmo, plus play-history hardening from pentest finding #9600.\n\n## Security\n- `record_play` now requires a supervisor-signed play receipt (HMAC over the room id, the caller\u0027s `sb-` supervisor id and the issue time). The supervisor only issues it while that identity has a live tunnel to the room, so play history and public play counts can no longer be forged from arbitrary room ids. All failures raise one uniform `play not allowed` error, removing the room-existence oracle. Re-run `web/supabase/publish_bridge_patch.sql` and update the supervisor.\n\n## Studio\n- The Scale gizmo now keeps the dragged face bead pinned under the pointer, with the opposite face anchored. Resizing tracks the cursor 1:1 regardless of part size, so large parts no longer resize far too quickly and repeated drags stay linear instead of compounding.\n\n## Downloads\n- `crumblt-client-v2.0.3-win64.zip`\n- `crumblt-studio-v2.0.3-win64.zip`\n- `crumblt-launcher-setup.zip`\n- `crumblt-selfhost-v2.0.3-win64.zip` (supervisor + room server for self-hosting)"
 }
